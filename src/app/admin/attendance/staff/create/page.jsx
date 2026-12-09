@@ -20,9 +20,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com"
-).replace(/\/$/, "");
+const API_BASE = "https://school1b.onrender.com";
 
 const initialForm = {
   staffId: "",
