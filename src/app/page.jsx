@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Navbar from "./components/home/Navbar";
-import Footer from "./components/home/Footer";
 import Link from "next/link";
 import Image from "next/image";
+import { FaWhatsapp } from "react-icons/fa6";
 
- import HeroSlider from "./components/home/HeroSlider";
-  import SchoolGlance from "./components/home/SchoolGlance";
-  import WelcomeSection from "./components/home/WelcomeSection";
-  import PrincipalSection from "./components/home/PrincipalSection";
-   import AcademicsSection from "./components/home/AcademicsSection";
-    import FacilitiesSection from "./components/home/FacilitiesSection";
-    import StatsSection from "./components/home/StatsSection";
-    import NoticesSection from "./components/home/NoticesSection";
-    import GallerySection from "./components/home/GallerySection";
+import Navbar from "./components/home/Navbar";
+import Footer from "./components/home/Footer";
 
-// Principal photo is stored at: src/images/principal.jpg (this file is src/app/page.jsx)
+import HeroSlider from "./components/home/HeroSlider";
+import SchoolGlance from "./components/home/SchoolGlance";
+import WelcomeSection from "./components/home/WelcomeSection";
+import PrincipalSection from "./components/home/PrincipalSection";
+import AcademicsSection from "./components/home/AcademicsSection";
+import FacilitiesSection from "./components/home/FacilitiesSection";
+import StatsSection from "./components/home/StatsSection";
+import NoticesSection from "./components/home/NoticesSection";
+import GallerySection from "./components/home/GallerySection";
+
 import principalPhoto from "../images/principal.jpg";
+
 import {
   ArrowRight,
   CheckCircle2,
