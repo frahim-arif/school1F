@@ -2,141 +2,155 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  UserPlus,
-  UserRound,
-  Mail,
-  Phone,
-  CalendarDays,
-  BriefcaseBusiness,
-  Save,
   ArrowLeft,
+  UserPlus,
+  User,
+  BriefcaseBusiness,
+  Phone,
+  Mail,
   MapPin,
-  Hash,
+  CalendarDays,
   IndianRupee,
-  Loader2,
+  Building2,
+  Save,
+  LoaderCircle,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 
-// Correct School-1 backend URL
-// NEXT_PUBLIC_API_URL can be either the domain or domain/api.
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com"
-)
-  .replace(/\/+$/, "")
-  .replace(/\/api$/i, "");
-
-const STAFF_API = `${API_BASE}/api/staff`;
+const API_BASE = "https://school1b.onrender.com";
 
 const initialForm = {
-  name: "",
   staffId: "",
-  role: "Teacher",
-  department: "Mathematics",
+  firstName: "",
+  lastName: "",
+  designation: "",
+  department: "General",
   phone: "",
   email: "",
-  joiningDate: "",
-  salary: "",
   address: "",
+  joiningDate: new Date().toLocaleDateString("en-CA"),
+  salary: "0",
+  status: "Active",
 };
 
-const roles = [
-  "Teacher",
-  "Principal",
-  "Vice Principal",
-  "Accountant",
-  "Librarian",
-  "Receptionist",
-];
+async function readApiResponse(response) {
+  const rawResponse = await response.text();
 
-const departments = [
-  "Mathematics",
-  "Science",
-  "English",
-  "Assamese",
-  "Social Science",
-  "Computer Science",
-  "Administration",
-  "Accounts",
-  "Library",
-  "Other",
-];
+  let data = {};
+
+  try {
+    data = rawResponse ? JSON.parse(rawResponse) : {};
+  } catch {
+    throw new Error(
+      `Backend ne valid JSON response nahi diya. HTTP ${response.status}. API URL check karein.`
+    );
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(
+      data.message || `Staff save failed. HTTP ${response.status}`
+    );
+  }
+
+  return data;
+}
 
 export default function CreateStaffPage() {
   const router = useRouter();
 
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  function handleChange(event) {
+    const { name, value } = event.target;
 
-    setForm((prev) => ({
-      ...prev,
+    setForm((previous) => ({
+      ...previous,
       [name]: value,
     }));
-  };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (error) setError("");
+    if (success) setSuccess("");
+  }
 
-    if (saving) return;
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-    setMessage("");
-    setMessageType("");
+    setError("");
+    setSuccess("");
 
-    // Admin token first, normal token as fallback
-    const token =
-      localStorage.getItem("adminToken") ||
-      localStorage.getItem("token");
-
-    if (!token) {
-      setMessage("Admin login session not found. Please login again.");
-      setMessageType("error");
+    if (!form.firstName.trim()) {
+      setError("Staff ka first name enter karein.");
       return;
     }
 
-    if (!form.name.trim() || !form.staffId.trim()) {
-      setMessage("Full Name and Employee ID are required.");
-      setMessageType("error");
+    if (!form.designation.trim()) {
+      setError("Staff ki designation enter karein.");
       return;
     }
 
-    if (!/^[0-9]{10}$/.test(form.phone.trim())) {
-      setMessage("Please enter a valid 10-digit phone number.");
-      setMessageType("error");
+    if (
+      form.salary === "" ||
+      !Number.isFinite(Number(form.salary)) ||
+      Number(form.salary) < 0
+    ) {
+      setError(
+        "Valid salary enter karein. Salary zero ya usse zyada honi chahiye."
+      );
       return;
     }
 
-    const salary = Number(form.salary || 0);
-
-    if (!Number.isFinite(salary) || salary < 0) {
-      setMessage("Please enter a valid salary.");
-      setMessageType("error");
+    if (
+      form.phone.trim() &&
+      !/^[0-9+\-\s()]{7,20}$/.test(form.phone.trim())
+    ) {
+      setError("Valid phone number enter karein.");
       return;
     }
+
+    if (
+      form.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+    ) {
+      setError("Valid email address enter karein.");
+      return;
+    }
+
+    setSaving(true);
 
     try {
-      setSaving(true);
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error(
+          "Login session expire ho gaya. Dobara login karein."
+        );
+      }
 
       const payload = {
-        staffId: form.staffId.trim(),
-        name: form.name.trim(),
-        role: form.role,
-        department: form.department,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        designation: form.designation.trim(),
+        department: form.department.trim() || "General",
         phone: form.phone.trim(),
-        email: form.email.trim().toLowerCase(),
-        joiningDate: form.joiningDate || null,
-        salary,
+        email: form.email.trim(),
         address: form.address.trim(),
-        status: "Active",
+        joiningDate: form.joiningDate || undefined,
+        salary: Number(form.salary),
+        status: form.status,
       };
 
-      const response = await fetch(STAFF_API, {
+      if (form.staffId.trim()) {
+        payload.staffId = form.staffId.trim();
+      }
+
+      const response = await fetch(`${API_BASE}/api/staff`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -146,120 +160,114 @@ export default function CreateStaffPage() {
         body: JSON.stringify(payload),
       });
 
-      // Read as text first to handle HTML/error responses safely
-      const responseText = await response.text();
+      const data = await readApiResponse(response);
 
-      let data = {};
+      console.log("Staff created successfully:", data);
 
-      try {
-        data = responseText ? JSON.parse(responseText) : {};
-      } catch {
-        console.error("Non-JSON API response:", responseText);
-
-        throw new Error(
-          `Server returned an invalid response (${response.status}). Please check the API URL or server.`
-        );
-      }
-
-      if (!response.ok || data.success === false) {
-        if (response.status === 401 || response.status === 403) {
-          throw new Error(
-            data.message ||
-              "Your admin session is invalid or expired. Please login again."
-          );
-        }
-
-        throw new Error(
-          data.message || `Unable to create staff. Error ${response.status}`
-        );
-      }
-
-      setMessage(data.message || "Staff profile created successfully!");
-      setMessageType("success");
-
-      setForm(initialForm);
-
-      setTimeout(() => {
-        router.push("/admin/staff");
-        router.refresh();
-      }, 1200);
-    } catch (error) {
-      console.error("Create Staff Error:", error);
-
-      setMessage(
-        error.message || "Something went wrong. Please try again."
+      setSuccess(
+        data.message || "Staff successfully add ho gaya!"
       );
 
-      setMessageType("error");
+      setForm({
+        ...initialForm,
+        joiningDate: new Date().toLocaleDateString("en-CA"),
+      });
+    } catch (err) {
+      console.error("Create Staff Error:", err);
+
+      setError(
+        `${err.message || "Staff save nahi ho saka."} API: ${API_BASE}/api/staff`
+      );
     } finally {
       setSaving(false);
     }
-  };
+  }
 
   const inputClass =
-    "w-full min-w-0 bg-transparent py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400";
+    "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
 
-  const fieldClass =
-    "mt-2 flex items-center gap-3 border border-slate-200 bg-white px-4 transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100";
+  const labelClass = "text-sm font-semibold text-slate-700";
 
   return (
-    <div className="min-h-screen space-y-6 bg-slate-50 p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-5xl space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <span>Staff Management</span>
-            <span>/</span>
-            <span className="font-semibold text-indigo-600">
-              Add New Staff
-            </span>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <Link
+            href="/admin/attendance/staff"
+            aria-label="Back to staff attendance"
+            className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+          >
+            <ArrowLeft size={20} />
+          </Link>
+
+          <div>
+            <h1 className="text-2xl font-black text-slate-800 sm:text-3xl">
+              Add Staff Member
+            </h1>
+            <p className="mt-2 text-sm text-slate-500">
+              School ke staff ki details enter karke save karein.
+            </p>
           </div>
-
-          <h1 className="mt-3 text-2xl font-black text-slate-800 sm:text-3xl">
-            Add New Staff
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Create staff profile and manage employee details.
-          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => router.push("/admin/staff")}
-          className="flex w-fit items-center gap-2 border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100"
-        >
-          <ArrowLeft size={17} />
-          Back to Staff
-        </button>
+        <div className="flex items-center gap-2 self-start rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+          <UserPlus size={19} />
+          New Staff
+        </div>
       </div>
 
-      {/* Alert */}
-      {message && (
+      {/* Error Message */}
+      {error && (
         <div
           role="alert"
-          className={`flex items-center gap-3 border p-4 text-sm font-medium ${
-            messageType === "success"
-              ? "border-green-200 bg-green-50 text-green-700"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          {messageType === "success" ? (
-            <CheckCircle2 size={20} />
-          ) : (
-            <AlertCircle size={20} />
-          )}
+          <AlertCircle size={20} className="mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-bold">Request Failed</p>
+            <p className="mt-1 break-words">{error}</p>
+          </div>
+        </div>
+      )}
 
-          <span>{message}</span>
+      {/* Success Message */}
+      {success && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+            <CheckCircle2 size={20} />
+            {success}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => router.push("/admin/attendance/staff")}
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700"
+            >
+              View Staff Attendance
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push("/admin/staff")}
+              className="rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
+            >
+              View Staff List
+            </button>
+          </div>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Personal Information */}
-        <section className="border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-3 border-b border-slate-100 p-5 sm:px-7">
-            <div className="flex h-10 w-10 items-center justify-center bg-indigo-50 text-indigo-600">
-              <UserRound size={21} />
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <User size={22} />
             </div>
 
             <div>
@@ -267,279 +275,280 @@ export default function CreateStaffPage() {
                 Personal Information
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Enter employee's basic information.
+                Staff member ka naam aur contact details
               </p>
             </div>
           </div>
 
           <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
-            {/* Full Name */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
-                Full Name <span className="text-red-500">*</span>
+              <label className={labelClass} htmlFor="firstName">
+                First Name *
               </label>
-
-              <div className={fieldClass}>
-                <UserRound size={18} className="shrink-0 text-indigo-500" />
-                <input
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  placeholder="Enter full name"
-                  className={inputClass}
-                  required
-                />
-              </div>
+              <input
+                id="firstName"
+                name="firstName"
+                value={form.firstName}
+                onChange={handleChange}
+                placeholder="Enter first name"
+                className={inputClass}
+                required
+                autoComplete="given-name"
+              />
             </div>
 
-            {/* Employee ID */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
-                Employee ID <span className="text-red-500">*</span>
+              <label className={labelClass} htmlFor="lastName">
+                Last Name
               </label>
-
-              <div className={fieldClass}>
-                <Hash size={18} className="shrink-0 text-green-600" />
-                <input
-                  name="staffId"
-                  value={form.staffId}
-                  onChange={handleChange}
-                  placeholder="EMP-001"
-                  className={inputClass}
-                  required
-                />
-              </div>
+              <input
+                id="lastName"
+                name="lastName"
+                value={form.lastName}
+                onChange={handleChange}
+                placeholder="Enter last name"
+                className={inputClass}
+                autoComplete="family-name"
+              />
             </div>
 
-            {/* Phone */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
-                Phone Number <span className="text-red-500">*</span>
+              <label className={labelClass} htmlFor="phone">
+                Phone Number
               </label>
-
-              <div className={fieldClass}>
-                <Phone size={18} className="shrink-0 text-orange-500" />
+              <div className="relative">
+                <Phone
+                  size={17}
+                  className="absolute left-3 top-[22px] text-slate-400"
+                />
                 <input
+                  id="phone"
                   name="phone"
                   type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
                   value={form.phone}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      phone: e.target.value
-                        .replace(/\D/g, "")
-                        .slice(0, 10),
-                    }))
-                  }
-                  placeholder="9876543210"
-                  className={inputClass}
-                  required
+                  onChange={handleChange}
+                  placeholder="Enter phone number"
+                  className={`${inputClass} pl-10`}
+                  autoComplete="tel"
                 />
               </div>
             </div>
 
-            {/* Email */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
+              <label className={labelClass} htmlFor="email">
                 Email Address
               </label>
-
-              <div className={fieldClass}>
-                <Mail size={18} className="shrink-0 text-red-500" />
+              <div className="relative">
+                <Mail
+                  size={17}
+                  className="absolute left-3 top-[22px] text-slate-400"
+                />
                 <input
+                  id="email"
                   name="email"
                   type="email"
                   value={form.email}
                   onChange={handleChange}
-                  placeholder="email@example.com"
-                  className={inputClass}
+                  placeholder="staff@example.com"
+                  className={`${inputClass} pl-10`}
+                  autoComplete="email"
                 />
               </div>
             </div>
 
-            {/* Address */}
             <div className="sm:col-span-2">
-              <label className="text-sm font-bold text-slate-600">
+              <label className={labelClass} htmlFor="address">
                 Address
               </label>
-
-              <div className={fieldClass}>
+              <div className="relative">
                 <MapPin
-                  size={18}
-                  className="mt-1 shrink-0 self-start text-purple-500"
+                  size={17}
+                  className="absolute left-3 top-[22px] text-slate-400"
                 />
-
                 <textarea
+                  id="address"
                   name="address"
-                  rows={3}
                   value={form.address}
                   onChange={handleChange}
-                  placeholder="Enter complete address"
-                  className="w-full resize-y py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+                  placeholder="Enter full address"
+                  rows={3}
+                  className={`${inputClass} resize-y pl-10`}
                 />
               </div>
             </div>
           </div>
         </section>
 
-        {/* Employment Information */}
-        <section className="border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-3 border-b border-slate-100 p-5 sm:px-7">
-            <div className="flex h-10 w-10 items-center justify-center bg-purple-50 text-purple-600">
-              <BriefcaseBusiness size={21} />
+        {/* Employment Details */}
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <BriefcaseBusiness size={22} />
             </div>
 
             <div>
               <h2 className="font-bold text-slate-800">
-                Employment Information
+                Employment Details
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Set employee designation and department.
+                Staff ID, designation aur department
               </p>
             </div>
           </div>
 
           <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
-            {/* Role */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
-                Role / Designation <span className="text-red-500">*</span>
+              <label className={labelClass} htmlFor="staffId">
+                Staff ID
               </label>
-
-              <div className={fieldClass}>
-                <BriefcaseBusiness
-                  size={18}
-                  className="shrink-0 text-purple-600"
-                />
-
-                <select
-                  name="role"
-                  value={form.role}
-                  onChange={handleChange}
-                  className={inputClass}
-                >
-                  {roles.map((role) => (
-                    <option key={role} value={role}>
-                      {role}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <input
+                id="staffId"
+                name="staffId"
+                value={form.staffId}
+                onChange={handleChange}
+                placeholder="e.g. STF-001 (optional)"
+                className={inputClass}
+              />
+              <p className="mt-1 text-xs text-slate-400">
+                Khali chhodne par ID dena zaroori nahi hai.
+              </p>
             </div>
 
-            {/* Department */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
-                Department <span className="text-red-500">*</span>
+              <label className={labelClass} htmlFor="designation">
+                Designation *
               </label>
+              <input
+                id="designation"
+                name="designation"
+                value={form.designation}
+                onChange={handleChange}
+                placeholder="e.g. Teacher, Accountant, Peon"
+                className={inputClass}
+                required
+              />
+            </div>
 
-              <div className={fieldClass}>
-                <BriefcaseBusiness
-                  size={18}
-                  className="shrink-0 text-blue-600"
+            <div>
+              <label className={labelClass} htmlFor="department">
+                Department
+              </label>
+              <div className="relative">
+                <Building2
+                  size={17}
+                  className="absolute left-3 top-[22px] text-slate-400"
                 />
-
                 <select
+                  id="department"
                   name="department"
                   value={form.department}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={`${inputClass} pl-10`}
                 >
-                  {departments.map((department) => (
-                    <option key={department} value={department}>
-                      {department}
-                    </option>
-                  ))}
+                  <option value="General">General</option>
+                  <option value="Teaching">Teaching</option>
+                  <option value="Administration">Administration</option>
+                  <option value="Accounts">Accounts</option>
+                  <option value="Library">Library</option>
+                  <option value="Office">Office</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Security">Security</option>
+                  <option value="Housekeeping">Housekeeping</option>
+                  <option value="IT">IT</option>
+                  <option value="Other">Other</option>
                 </select>
               </div>
             </div>
 
-            {/* Joining Date */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
+              <label className={labelClass} htmlFor="joiningDate">
                 Joining Date
               </label>
-
-              <div className={fieldClass}>
+              <div className="relative">
                 <CalendarDays
-                  size={18}
-                  className="shrink-0 text-blue-600"
+                  size={17}
+                  className="absolute left-3 top-[22px] text-slate-400"
                 />
-
                 <input
+                  id="joiningDate"
                   name="joiningDate"
                   type="date"
                   value={form.joiningDate}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={`${inputClass} pl-10`}
                 />
               </div>
             </div>
 
-            {/* Salary */}
             <div>
-              <label className="text-sm font-bold text-slate-600">
+              <label className={labelClass} htmlFor="salary">
                 Monthly Salary (₹)
               </label>
-
-              <div className={fieldClass}>
+              <div className="relative">
                 <IndianRupee
-                  size={18}
-                  className="shrink-0 text-green-600"
+                  size={17}
+                  className="absolute left-3 top-[22px] text-slate-400"
                 />
-
                 <input
+                  id="salary"
                   name="salary"
                   type="number"
                   min="0"
+                  step="0.01"
                   value={form.salary}
                   onChange={handleChange}
-                  placeholder="25000"
-                  className={inputClass}
+                  placeholder="Enter monthly salary"
+                  className={`${inputClass} pl-10`}
                 />
               </div>
+            </div>
+
+            <div>
+              <label className={labelClass} htmlFor="status">
+                Employment Status
+              </label>
+              <select
+                id="status"
+                name="status"
+                value={form.status}
+                onChange={handleChange}
+                className={inputClass}
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
             </div>
           </div>
         </section>
 
-        {/* Submit */}
-        <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={() => router.push("/admin/staff")}
-            disabled={saving}
-            className="border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+        {/* Form Actions */}
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Link
+            href="/admin/attendance/staff"
+            className="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
           >
             Cancel
-          </button>
+          </Link>
 
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center justify-center gap-2 bg-indigo-600 px-7 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-100 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? (
               <>
-                <Loader2 size={18} className="animate-spin" />
-                Saving...
+                <LoaderCircle size={18} className="animate-spin" />
+                Saving Staff...
               </>
             ) : (
               <>
                 <Save size={18} />
-                Save Staff
+                Save Staff Member
               </>
             )}
           </button>
         </div>
       </form>
-
-      <p className="pb-3 text-center text-xs text-slate-400">
-        © {new Date().getFullYear()} School ERP. All rights reserved.
-      </p>
     </div>
   );
 }
-
-

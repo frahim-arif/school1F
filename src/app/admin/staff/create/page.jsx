@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  UserPlus,
   UserRound,
   Mail,
   Phone,
@@ -20,9 +19,16 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+// Correct API URL
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "https://schoolnb.onrender.com/api"
-).replace(/\/+$/, "");
+  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com"
+)
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
+
+const STAFF_API = `${API_BASE}/api/staff`;
+
+const STAFF_PAGE = "/admin/attendance/staff";
 
 const initialForm = {
   name: "",
@@ -81,7 +87,9 @@ export default function CreateStaffPage() {
     setMessage("");
     setMessageType("");
 
-    const token = localStorage.getItem("token");
+    const token =
+      localStorage.getItem("adminToken") ||
+      localStorage.getItem("token");
 
     if (!token) {
       setMessage("Admin login session not found. Please login again.");
@@ -107,10 +115,19 @@ export default function CreateStaffPage() {
       return;
     }
 
+    if (
+      form.salary !== "" &&
+      !Number.isFinite(Number(form.salary))
+    ) {
+      setMessage("Please enter a valid salary.");
+      setMessageType("error");
+      return;
+    }
+
     try {
       setSaving(true);
 
-      const response = await fetch(`${API_BASE}/staff`, {
+      const response = await fetch(STAFF_API, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -129,23 +146,41 @@ export default function CreateStaffPage() {
         }),
       });
 
-      const data = await response.json();
+      // Read response safely before parsing JSON
+      const responseText = await response.text();
+
+      let data = {};
+
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch (parseError) {
+        console.error("Invalid API response:", responseText);
+
+        throw new Error(
+          `Server returned an invalid response (${response.status}). Please check the API URL.`
+        );
+      }
 
       if (!response.ok || data.success === false) {
-        throw new Error(data.message || "Unable to create staff profile.");
+        throw new Error(
+          data.message || `Unable to create staff (${response.status}).`
+        );
       }
 
       setMessage("Staff profile created successfully!");
       setMessageType("success");
-
       setForm(initialForm);
 
       setTimeout(() => {
-        router.push("/admin/staff");
+        router.push(STAFF_PAGE);
+        router.refresh();
       }, 1200);
     } catch (error) {
       console.error("Create Staff Error:", error);
-      setMessage(error.message || "Something went wrong.");
+
+      setMessage(
+        error.message || "Something went wrong. Please try again."
+      );
       setMessageType("error");
     } finally {
       setSaving(false);
@@ -165,7 +200,7 @@ export default function CreateStaffPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <span>Staff Management</span>
+            <span>Attendance</span>
             <span>/</span>
             <span className="font-semibold text-indigo-600">
               Add New Staff
@@ -183,7 +218,7 @@ export default function CreateStaffPage() {
 
         <button
           type="button"
-          onClick={() => router.push("/admin/staff")}
+          onClick={() => router.push(STAFF_PAGE)}
           className="flex w-fit items-center gap-2 border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-100"
         >
           <ArrowLeft size={17} />
@@ -205,7 +240,8 @@ export default function CreateStaffPage() {
           ) : (
             <AlertCircle size={20} />
           )}
-          {message}
+
+          <span>{message}</span>
         </div>
       )}
 
@@ -238,6 +274,7 @@ export default function CreateStaffPage() {
 
               <div className={fieldClass}>
                 <UserRound size={18} className="shrink-0 text-indigo-500" />
+
                 <input
                   name="name"
                   value={form.name}
@@ -257,6 +294,7 @@ export default function CreateStaffPage() {
 
               <div className={fieldClass}>
                 <Hash size={18} className="shrink-0 text-green-600" />
+
                 <input
                   name="staffId"
                   value={form.staffId}
@@ -276,6 +314,7 @@ export default function CreateStaffPage() {
 
               <div className={fieldClass}>
                 <Phone size={18} className="shrink-0 text-orange-500" />
+
                 <input
                   name="phone"
                   type="tel"
@@ -303,6 +342,7 @@ export default function CreateStaffPage() {
 
               <div className={fieldClass}>
                 <Mail size={18} className="shrink-0 text-red-500" />
+
                 <input
                   name="email"
                   type="email"
@@ -325,6 +365,7 @@ export default function CreateStaffPage() {
                   size={18}
                   className="mt-1 shrink-0 self-start text-purple-500"
                 />
+
                 <textarea
                   name="address"
                   rows={3}
@@ -422,6 +463,7 @@ export default function CreateStaffPage() {
                   size={18}
                   className="shrink-0 text-blue-600"
                 />
+
                 <input
                   name="joiningDate"
                   type="date"
@@ -443,6 +485,7 @@ export default function CreateStaffPage() {
                   size={18}
                   className="shrink-0 text-green-600"
                 />
+
                 <input
                   name="salary"
                   type="number"
@@ -461,7 +504,7 @@ export default function CreateStaffPage() {
         <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
           <button
             type="button"
-            onClick={() => router.push("/admin/staff")}
+            onClick={() => router.push(STAFF_PAGE)}
             disabled={saving}
             className="border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
           >
