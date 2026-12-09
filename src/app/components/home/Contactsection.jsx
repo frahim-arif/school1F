@@ -12,6 +12,7 @@ import {
   Paperclip,
   Sun,
   Wallet,
+  Phone,
   X,
   RefreshCw,
 } from "lucide-react";
@@ -20,7 +21,7 @@ const H = "font-[family-name:var(--font-head)]";
 const wrap = "mx-auto max-w-7xl px-5 md:px-8";
 
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
+  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api"
 )
   .trim()
   .replace(/\/+$/, "")
@@ -581,6 +582,56 @@ export default function NoticesSection({
           </div>
         </div>
       </div>
+
+
+{/* SCHOOL OFFICE CONTACT */}
+<div className="mt-8 border-t border-white/10 pt-6">
+  <div className="mb-4">
+    <h3 className="text-lg font-black text-white">
+      Contact the School Office
+    </h3>
+    <p className="mt-1 text-sm text-slate-400">
+      For enquiries and assistance, please contact us.
+    </p>
+  </div>
+
+  <div className="grid gap-3 sm:grid-cols-2">
+    <a
+      href="tel:+919957083223"
+      className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-4 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-lime-300/40"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lime-300/15 text-lime-300">
+        <Phone size={20} />
+      </span>
+      <span>
+        <span className="block text-xs font-medium text-slate-400">
+          Office Contact 1
+        </span>
+        <span className="mt-1 block text-base font-bold text-white">
+          +91 99570 83223
+        </span>
+      </span>
+    </a>
+
+    <a
+      href="tel:+918724935039"
+      className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-4 ring-1 ring-white/10 transition hover:bg-white/10 hover:ring-lime-300/40"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lime-300/15 text-lime-300">
+        <Phone size={20} />
+      </span>
+      <span>
+        <span className="block text-xs font-medium text-slate-400">
+          Office Contact 2
+        </span>
+        <span className="mt-1 block text-base font-bold text-white">
+          +91 87249 35039
+        </span>
+      </span>
+    </a>
+  </div>
+</div>
+
 
       {/* NOTICE DETAIL MODAL */}
       {sel && (
