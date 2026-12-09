@@ -18,6 +18,7 @@ import {
   Save,
   LoaderCircle,
   CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
 const API_BASE = "https://school1b.onrender.com";
@@ -36,6 +37,28 @@ const initialForm = {
   status: "Active",
 };
 
+async function readApiResponse(response) {
+  const rawResponse = await response.text();
+
+  let data = {};
+
+  try {
+    data = rawResponse ? JSON.parse(rawResponse) : {};
+  } catch {
+    throw new Error(
+      `Backend ne valid JSON response nahi diya. HTTP ${response.status}. API URL check karein.`
+    );
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(
+      data.message || `Staff save failed. HTTP ${response.status}`
+    );
+  }
+
+  return data;
+}
+
 export default function CreateStaffPage() {
   const router = useRouter();
 
@@ -46,93 +69,119 @@ export default function CreateStaffPage() {
 
   function handleChange(event) {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    if (error) setError("");
+    if (success) setSuccess("");
   }
 
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-async function handleSubmit(event) {
-  event.preventDefault();
-  setError("");
-  setSuccess("");
+    setError("");
+    setSuccess("");
 
-  if (!form.firstName.trim()) {
-    setError("Staff ka first name enter karein.");
-    return;
-  }
-
-  if (!form.designation.trim()) {
-    setError("Staff ki designation enter karein.");
-    return;
-  }
-
-  if (Number(form.salary) < 0) {
-    setError("Salary zero ya usse zyada honi chahiye.");
-    return;
-  }
-
-  setSaving(true);
-
-  try {
-    const token = localStorage.getItem("token");
-
-    const payload = {
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      designation: form.designation.trim(),
-      department: form.department.trim() || "General",
-      phone: form.phone.trim(),
-      email: form.email.trim(),
-      address: form.address.trim(),
-      joiningDate: form.joiningDate || undefined,
-      salary: Number(form.salary || 0),
-      status: form.status,
-    };
-
-    if (form.staffId.trim()) {
-      payload.staffId = form.staffId.trim();
+    if (!form.firstName.trim()) {
+      setError("Staff ka first name enter karein.");
+      return;
     }
 
-    const response = await fetch(`${API_BASE}/api/staff`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify(payload),
-    });
+    if (!form.designation.trim()) {
+      setError("Staff ki designation enter karein.");
+      return;
+    }
 
-    const rawResponse = await response.text();
-    let data = {};
+    if (
+      form.salary === "" ||
+      !Number.isFinite(Number(form.salary)) ||
+      Number(form.salary) < 0
+    ) {
+      setError(
+        "Valid salary enter karein. Salary zero ya usse zyada honi chahiye."
+      );
+      return;
+    }
+
+    if (
+      form.phone.trim() &&
+      !/^[0-9+\-\s()]{7,20}$/.test(form.phone.trim())
+    ) {
+      setError("Valid phone number enter karein.");
+      return;
+    }
+
+    if (
+      form.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+    ) {
+      setError("Valid email address enter karein.");
+      return;
+    }
+
+    setSaving(true);
 
     try {
-      data = rawResponse ? JSON.parse(rawResponse) : {};
-    } catch {
-      throw new Error(
-        `Backend ne JSON response nahi diya. HTTP ${response.status}: ${rawResponse.slice(0, 200)}`
-      );
-    }
+      const token = localStorage.getItem("token");
 
-    if (!response.ok || data.success === false) {
-      throw new Error(
-        data.message || `Staff save failed. HTTP ${response.status}`
-      );
-    }
+      if (!token) {
+        throw new Error(
+          "Login session expire ho gaya. Dobara login karein."
+        );
+      }
 
-    setSuccess("Staff successfully add ho gaya!");
-    setForm({
-      ...initialForm,
-      joiningDate: new Date().toLocaleDateString("en-CA"),
-    });
-  } catch (err) {
-    console.error("Save staff error:", err);
-    setError(
-      `${err.message || "Staff save nahi ho saka."} API: ${API_BASE}/api/staff`
-    );
-  } finally {
-    setSaving(false);
+      const payload = {
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        designation: form.designation.trim(),
+        department: form.department.trim() || "General",
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        address: form.address.trim(),
+        joiningDate: form.joiningDate || undefined,
+        salary: Number(form.salary),
+        status: form.status,
+      };
+
+      if (form.staffId.trim()) {
+        payload.staffId = form.staffId.trim();
+      }
+
+      const response = await fetch(`${API_BASE}/api/staff`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await readApiResponse(response);
+
+      console.log("Staff created successfully:", data);
+
+      setSuccess(
+        data.message || "Staff successfully add ho gaya!"
+      );
+
+      setForm({
+        ...initialForm,
+        joiningDate: new Date().toLocaleDateString("en-CA"),
+      });
+    } catch (err) {
+      console.error("Create Staff Error:", err);
+
+      setError(
+        `${err.message || "Staff save nahi ho saka."} API: ${API_BASE}/api/staff`
+      );
+    } finally {
+      setSaving(false);
+    }
   }
-}
-
 
   const inputClass =
     "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
@@ -168,17 +217,21 @@ async function handleSubmit(event) {
         </div>
       </div>
 
-      {/* Alerts */}
+      {/* Error Message */}
       {error && (
         <div
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          <span className="font-bold">!</span>
-          <p>{error}</p>
+          <AlertCircle size={20} className="mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-bold">Request Failed</p>
+            <p className="mt-1 break-words">{error}</p>
+          </div>
         </div>
       )}
 
+      {/* Success Message */}
       {success && (
         <div
           role="status"
@@ -189,13 +242,23 @@ async function handleSubmit(event) {
             {success}
           </div>
 
-          <button
-            type="button"
-            onClick={() => router.push("/admin/attendance/staff")}
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700"
-          >
-            View Staff Attendance
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => router.push("/admin/attendance/staff")}
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700"
+            >
+              View Staff Attendance
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push("/admin/staff")}
+              className="rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
+            >
+              View Staff List
+            </button>
+          </div>
         </div>
       )}
 
@@ -206,6 +269,7 @@ async function handleSubmit(event) {
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <User size={22} />
             </div>
+
             <div>
               <h2 className="font-bold text-slate-800">
                 Personal Information
@@ -321,6 +385,7 @@ async function handleSubmit(event) {
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
               <BriefcaseBusiness size={22} />
             </div>
+
             <div>
               <h2 className="font-bold text-slate-800">
                 Employment Details
@@ -429,6 +494,7 @@ async function handleSubmit(event) {
                   name="salary"
                   type="number"
                   min="0"
+                  step="0.01"
                   value={form.salary}
                   onChange={handleChange}
                   placeholder="Enter monthly salary"

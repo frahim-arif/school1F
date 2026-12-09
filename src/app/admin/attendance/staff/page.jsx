@@ -18,7 +18,31 @@ import {
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com"
-).replace(/\/$/, "");
+)
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
+
+async function readApiResponse(response) {
+  const text = await response.text();
+
+  let data;
+
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(
+      `Server ne valid JSON response nahi diya. HTTP ${response.status}. API URL check karein.`
+    );
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(
+      data.message || `Request failed. HTTP ${response.status}`
+    );
+  }
+
+  return data;
+}
 
 function getLocalDate() {
   const now = new Date();
@@ -116,7 +140,7 @@ export default function StaffAttendancePage() {
         }
       );
 
-      const data = await response.json();
+      const data = await readApiResponse(response);
 
       if (!response.ok || data.success === false) {
         throw new Error(
@@ -192,7 +216,7 @@ export default function StaffAttendancePage() {
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiResponse(response);
 
       if (!response.ok || data.success === false) {
         throw new Error(
