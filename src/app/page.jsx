@@ -353,102 +353,194 @@ export default function Home() {
   </div>
 </section>
 
-        {/* CONTACT */}
-       {/* CONTACT */}
-<section id="contact" style={{ scrollMarginTop: "5rem" }} className="relative overflow-hidden bg-white py-16 sm:py-20 md:py-24">
+        
+   
+{/* CONTACT */}
+<section
+  id="contact"
+  style={{ scrollMarginTop: "5rem" }}
+  className="relative isolate overflow-hidden bg-white py-16 sm:py-20 md:py-24"
+>
   <style>{`
-    @keyframes ct-rise{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:none}}
-    @keyframes ct-glow{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-14px,12px) scale(1.12)}}
-    @keyframes ct-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
-    .ct-blob{animation:ct-glow 10s ease-in-out infinite}
-    .ct-heart{animation:ct-beat 2.4s ease-in-out infinite}
-    /* scroll-reveal sirf un browsers mein jo support karte hain; baaki mein content seedha dikhta hai */
-    @supports (animation-timeline: view()){
-      .ct-rise{animation:ct-rise linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
+    @keyframes ct-rise {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    @media (prefers-reduced-motion:reduce){
-      .ct-blob,.ct-heart{animation:none}
-      .ct-rise{animation:none!important;opacity:1!important;transform:none!important}
+    @keyframes ct-glow {
+      0%,100% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-12px,12px) scale(1.1); }
+    }
+    @keyframes ct-beat {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    .ct-blob { animation: ct-glow 10s ease-in-out infinite; }
+    .ct-heart { animation: ct-beat 2.4s ease-in-out infinite; }
+    @supports (animation-timeline: view()) {
+      .ct-rise {
+        animation: ct-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 40%;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ct-blob, .ct-heart { animation: none; }
+      .ct-rise {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
   `}</style>
 
-  {/* soft background glow */}
-  <div className="ct-blob pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-blue-100/60 blur-3xl" />
-  <div className="ct-blob pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-amber-100/50 blur-3xl" />
+  {/* BACKGROUND DECORATION */}
+  <div className="ct-blob pointer-events-none absolute -left-24 top-10 -z-10 h-72 w-72 rounded-full bg-blue-100/60 blur-3xl" />
+  <div className="ct-blob pointer-events-none absolute -right-24 bottom-0 -z-10 h-72 w-72 rounded-full bg-amber-100/50 blur-3xl" />
 
   <div className={`${wrap} relative grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16`}>
-    {/* ============ LEFT: CONTACT INFO ============ */}
+
+    {/* LEFT: CONTACT INFORMATION */}
     <div className="ct-rise">
       <SectionHead
-        tag="Contact us"
+        tag="Get in Touch"
         title="We'd Love to Hear From You"
-        text="For admissions, enquiries or any other information, please feel free to contact our school office."
+        text="Have questions about admissions, academics or school activities? Our school office is here to help you."
       />
 
       <div className="mt-8 space-y-3 sm:mt-9 sm:space-y-4">
-        {/* Phone */}
-        <div className="group flex items-center gap-4 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-lg hover:shadow-blue-900/10 hover:ring-blue-200 sm:p-5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/30 transition duration-300 group-hover:scale-110 group-hover:-rotate-6">
+
+        {/* PRIMARY PHONE */}
+        <a
+          href="tel:+919957083223"
+          className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:bg-white hover:shadow-xl hover:shadow-blue-900/10 sm:p-5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25 transition duration-300 group-hover:rotate-6 group-hover:scale-110">
             <Phone size={20} />
           </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 sm:text-sm">Phone</p>
-            {schoolPhone ? (
-              <a href={`tel:${schoolPhone}`} className="font-bold text-slate-900 transition hover:text-blue-700">
-                {schoolPhone}
-              </a>
-            ) : (
-              <p className="font-bold text-slate-900">Contact number not available</p>
-            )}
-          </div>
-        </div>
 
-        {/* Email */}
-        <div className="group flex items-center gap-4 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-lg hover:shadow-blue-900/10 hover:ring-blue-200 sm:p-5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/30 transition duration-300 group-hover:scale-110 group-hover:-rotate-6">
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium text-slate-500 sm:text-sm">
+              Primary Office Contact
+            </span>
+            <span className="mt-1 block font-bold text-slate-900 transition group-hover:text-blue-700">
+              +91 99570 83223
+            </span>
+          </span>
+
+          <ArrowRight
+            size={18}
+            className="shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600"
+          />
+        </a>
+
+        {/* ALTERNATE PHONE */}
+        <a
+          href="tel:+918724935039"
+          className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:bg-white hover:shadow-xl hover:shadow-blue-900/10 sm:p-5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/25 transition duration-300 group-hover:rotate-6 group-hover:scale-110">
+            <Phone size={20} />
+          </span>
+
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium text-slate-500 sm:text-sm">
+              Alternate Office Contact
+            </span>
+            <span className="mt-1 block font-bold text-slate-900 transition group-hover:text-indigo-700">
+              +91 87249 35039
+            </span>
+          </span>
+
+          <ArrowRight
+            size={18}
+            className="shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-indigo-600"
+          />
+        </a>
+
+        {/* EMAIL */}
+        <a
+          href={`mailto:${schoolEmail || "amalaharighat14@gmail.com"}`}
+          className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:bg-white hover:shadow-xl hover:shadow-blue-900/10 sm:p-5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25 transition duration-300 group-hover:rotate-6 group-hover:scale-110">
             <Mail size={20} />
           </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 sm:text-sm">Email</p>
-            {schoolEmail ? (
-              <a href={`mailto:${schoolEmail}`} className="break-all font-bold text-slate-900 transition hover:text-blue-700">
-                {schoolEmail}
-              </a>
-            ) : (
-              <p className="font-bold text-slate-900">Email not available</p>
-            )}
-          </div>
-        </div>
 
-        {/* Address */}
-        <div className="group flex items-center gap-4 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-lg hover:shadow-blue-900/10 hover:ring-blue-200 sm:p-5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/30 transition duration-300 group-hover:scale-110 group-hover:-rotate-6">
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium text-slate-500 sm:text-sm">
+              Email Address
+            </span>
+            <span className="mt-1 block break-all font-bold text-slate-900 transition group-hover:text-blue-700">
+              {schoolEmail || "amalaharighat14@gmail.com"}
+            </span>
+          </span>
+
+          <ArrowRight
+            size={18}
+            className="shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600"
+          />
+        </a>
+
+        {/* ADDRESS */}
+        <div className="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:bg-white hover:shadow-xl hover:shadow-blue-900/10 sm:p-5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25 transition duration-300 group-hover:rotate-6 group-hover:scale-110">
             <MapPin size={20} />
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-slate-500 sm:text-sm">Address</p>
-            <p className="font-bold leading-snug text-slate-900">
+
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium text-slate-500 sm:text-sm">
+              School Address
+            </span>
+
+            <span className="mt-1 block font-bold leading-snug text-slate-900">
               {schoolAddress || "Laharighat, Morigaon, Assam – 782127"}
-            </p>
+            </span>
+
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                 schoolAddress || "Laharighat, Morigaon, Assam 782127"
               )}`}
               target="_blank"
-              rel="noreferrer"
-              className="group/dir mt-1.5 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800"
+              rel="noopener noreferrer"
+              className="group/dir mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800"
             >
-              Get directions
-              <ArrowRight size={14} className="transition-transform group-hover/dir:translate-x-1" />
+              Get Directions
+              <ArrowRight
+                size={14}
+                className="transition-transform group-hover/dir:translate-x-1"
+              />
             </a>
-          </div>
+          </span>
         </div>
       </div>
+
+      {/* WHATSAPP BUTTON */}
+      <a
+        href="https://wa.me/919957083223"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-green-600/20 transition duration-300 hover:-translate-y-1 hover:bg-green-700 hover:shadow-xl sm:w-auto"
+      >
+        <FaWhatsapp size={19} />
+        Chat with School Office
+        <ArrowRight size={16} />
+      </a>
     </div>
 
-    {/* ============ RIGHT: QUICK LINKS ============ */}
-    <div className="ct-rise rounded-3xl bg-slate-50 p-5 shadow-xl shadow-blue-900/5 ring-1 ring-slate-200 sm:p-7 md:p-8">
-      <h3 className={`${H} text-xl font-black text-slate-900 sm:text-2xl`}>Quick Links</h3>
+    {/* RIGHT: QUICK LINKS */}
+    <div className="ct-rise rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-xl shadow-blue-900/5 sm:p-7 md:p-8">
+
+      <span className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-blue-700">
+        Explore Our School
+      </span>
+
+      <h3 className={`${H} mt-3 text-xl font-black text-slate-900 sm:text-2xl`}>
+        Quick Links
+      </h3>
+
+      <p className="mt-2 text-sm leading-6 text-slate-600">
+        Find important information and explore different sections of our school website.
+      </p>
 
       <div className="mt-5 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 sm:mt-6 sm:gap-3">
         {[
@@ -462,26 +554,52 @@ export default function Home() {
           <Link
             key={title}
             href={href}
-            className="group flex items-center justify-between rounded-xl bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 transition duration-300 hover:-translate-y-0.5 hover:bg-blue-600 hover:text-white hover:shadow-lg hover:shadow-blue-600/25 hover:ring-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-5"
+            className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-slate-800 transition duration-300 hover:-translate-y-0.5 hover:border-blue-600 hover:bg-blue-600 hover:text-white hover:shadow-lg hover:shadow-blue-600/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-5"
           >
             {title}
-            <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
+            <ArrowRight
+              size={16}
+              className="transition-transform duration-300 group-hover:translate-x-1"
+            />
           </Link>
         ))}
       </div>
 
-      {/* Commitment */}
-      <div className="relative mt-6 flex gap-4 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F2A4D] to-blue-900 p-5 sm:mt-7">
+      {/* OUR COMMITMENT */}
+      <div className="relative mt-6 flex gap-4 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F2A4D] to-blue-900 p-5 sm:mt-7 sm:p-6">
         <div className="ct-blob pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-amber-400/15 blur-2xl" />
+
         <span className="ct-heart relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 ring-1 ring-amber-400/30">
           <HeartHandshake size={24} className="text-amber-400" />
         </span>
+
         <div className="relative">
-          <h4 className={`${H} font-bold text-white`}>Our Commitment</h4>
+          <h4 className={`${H} font-bold text-white`}>
+            Our Commitment
+          </h4>
+
           <p className="mt-1 text-sm leading-6 text-slate-300">
-            Every child deserves quality education, encouragement and an opportunity to succeed.
+            Every child deserves quality education, encouragement and an opportunity to succeed. We are committed to nurturing every learner with knowledge and values.
           </p>
         </div>
+      </div>
+
+      {/* CONTACT CTA */}
+      <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50 p-4 sm:p-5">
+        <p className="text-sm font-bold text-slate-900">
+          Need assistance?
+        </p>
+        <p className="mt-1 text-xs leading-5 text-slate-600">
+          Our school office will be happy to assist you with your enquiries.
+        </p>
+        <a
+          href="tel:+919957083223"
+          className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-blue-700 hover:text-blue-900"
+        >
+          <Phone size={15} />
+          Call School Office
+          <ArrowRight size={15} />
+        </a>
       </div>
     </div>
   </div>
