@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 
 const API_ORIGIN = (
-  process.env.NEXT_PUBLIC_API_URL || "https://schoolnb.onrender.com/api"
+  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api"
 ).replace(/\/+$/, "");
 
 const API_BASE = API_ORIGIN.endsWith("/api")

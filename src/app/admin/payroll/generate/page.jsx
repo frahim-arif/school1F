@@ -15,7 +15,7 @@ import {
 } from "react-icons/hi2";
 
 const API_ORIGIN = (
-  process.env.NEXT_PUBLIC_API_URL || "hhttps://schoolnb.onrender.com"
+  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api"
 ).replace(/\/+$/, "");
 
 const API_BASE = API_ORIGIN.endsWith("/api")

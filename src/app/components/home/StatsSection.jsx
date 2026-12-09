@@ -6,7 +6,7 @@ import { ArrowUpRight, Eye, GraduationCap, RefreshCw, Star, TrendingUp, Users } 
 
 const H = "font-[family-name:var(--font-head)]";
 const wrap = "mx-auto max-w-7xl px-5 md:px-8";
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/+$/, "");
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com").replace(/\/+$/, "");
 
 /* ---- THEME: change these three lines to recolour the whole section ---- */
 const BG = "bg-gradient-to-br from-emerald-800 via-emerald-900 to-[#022C22]"; // section background
