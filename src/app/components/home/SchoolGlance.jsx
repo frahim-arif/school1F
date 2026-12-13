@@ -130,7 +130,7 @@ export default function SchoolGlanceBento({ facts = [], schoolName = "Adarsha Ma
       `}</style>
 
       {/* header band */}
-      <div className="relative overflow-hidden bg-[#0D3B31] pb-24 pt-12 md:pb-32 md:pt-16">
+      {/* <div className="relative overflow-hidden bg-[#0D3B31] pb-24 pt-12 md:pb-32 md:pt-16">
         <Stars id="sg-h" opacity={0.1} />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#C9992B] to-transparent" />
         <div className={`${wrap} relative text-center`}>
@@ -139,7 +139,7 @@ export default function SchoolGlanceBento({ facts = [], schoolName = "Adarsha Ma
             {schoolName}, in five facts
           </h2>
         </div>
-      </div>
+      </div> */}
 
       <div className={`${wrap} -mt-14 md:-mt-20`}>
         <div ref={ref} className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-12 lg:gap-5">
