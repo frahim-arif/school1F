@@ -24,7 +24,7 @@ const LOOKS = [
   { grad: "from-indigo-500 to-blue-700", glow: "rgba(79,70,229,.45)", stage: "Beyond the classroom" },
 ];
 
-/* Agar programs prop khali ho to ye sample dikhte hain. Apni details bhej do to badal dunga. */
+/* Agar programs prop khali ho to ye sample dikhte hain. */
 const DEFAULT_PROGRAMS = [
   { icon: BookOpen, title: "Primary Education", desc: "A joyful start where children build reading, writing and number skills along with good habits." },
   { icon: Users, title: "Middle School", desc: "Strong concepts across subjects, with guidance that builds curiosity, discipline and confidence." },
@@ -69,7 +69,7 @@ export default function AcademicsSection({ programs = [] }) {
     return () => io.disconnect();
   }, []);
 
-  /* auto cycle (pauses on hover/focus, off for reduced motion) */
+  /* auto cycle (pauses on mouse hover / keyboard focus, off for reduced motion) */
   useEffect(() => {
     if (!shown || paused || reduced || total < 2) return;
     const id = setTimeout(() => setActive((a) => (a + 1) % total), CYCLE_MS);
@@ -102,7 +102,7 @@ export default function AcademicsSection({ programs = [] }) {
     <section
       id="academics"
       style={{ scrollMarginTop: "5rem", background: "linear-gradient(180deg,#F6FBFF 0%,#E8F4FF 100%)" }}
-      className="relative overflow-hidden py-16 text-[#0A2A5E] sm:py-20 md:py-28"
+      className="relative overflow-hidden py-14 text-[#0A2A5E] sm:py-20 md:py-28"
     >
       <style>{`
         @keyframes ac-in{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
@@ -118,8 +118,8 @@ export default function AcademicsSection({ programs = [] }) {
       `}</style>
 
       {/* soft glows + fine dots */}
-      <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-sky-300/40 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-indigo-300/30 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-10 h-72 w-72 rounded-full bg-sky-300/40 blur-3xl md:h-96 md:w-96" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-indigo-300/30 blur-3xl md:h-96 md:w-96" />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -130,12 +130,12 @@ export default function AcademicsSection({ programs = [] }) {
         {/* Heading */}
         <div className="max-w-3xl">
           <h2
-            className={`${H} bg-gradient-to-b from-[#0A2A5E] to-[#1D6FD8] bg-clip-text text-3xl font-black leading-[1.1] text-transparent sm:text-4xl md:text-5xl lg:text-6xl`}
+            className={`${H} bg-gradient-to-b from-[#0A2A5E] to-[#1D6FD8] bg-clip-text pb-1 text-[28px] font-black leading-[1.12] text-transparent min-[400px]:text-3xl sm:text-4xl md:text-5xl lg:text-6xl`}
           >
             Learning for every stage
           </h2>
-          <span aria-hidden="true" className="mt-5 block h-1 w-24 rounded-full bg-gradient-to-r from-sky-500 to-transparent" />
-          <p className="mt-5 max-w-xl text-base leading-7 text-[#35557F] sm:text-lg">
+          <span aria-hidden="true" className="mt-4 block h-1 w-20 rounded-full bg-gradient-to-r from-sky-500 to-transparent sm:mt-5 sm:w-24" />
+          <p className="mt-4 max-w-xl text-[15px] leading-7 text-[#35557F] sm:mt-5 sm:text-lg">
             Our academic programmes are designed to build strong foundations and prepare students for a successful
             future.
           </p>
@@ -144,22 +144,21 @@ export default function AcademicsSection({ programs = [] }) {
         {/* Showcase */}
         <div
           ref={ref}
-          className={`mt-10 grid gap-5 transition duration-700 motion-reduce:transition-none md:mt-14 lg:grid-cols-[0.82fr_1.18fr] lg:gap-8 ${
+          className={`mt-8 grid gap-4 transition duration-700 motion-reduce:transition-none sm:gap-5 md:mt-14 lg:grid-cols-[0.82fr_1.18fr] lg:gap-8 ${
             shown ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
           }`}
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
+          onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setPaused(false)}
+          onFocus={(e) => e.target.matches?.(":focus-visible") && setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          {/* TABS: horizontal strip on mobile, vertical list on desktop */}
+          {/* TABS: swipe strip on phones, 2x2 grid on tablets, vertical list on desktop */}
           <div
             ref={tabsRef}
             role="tablist"
             aria-label="Academic programmes"
-            aria-orientation="vertical"
             onKeyDown={onKeyDown}
-            className="ac-tabs -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:grid lg:content-start lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0"
+            className="ac-tabs relative -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-pl-5 px-5 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-1 lg:content-start"
           >
             {items.map(({ icon: Icon, title }, i) => {
               const on = i === active;
@@ -175,22 +174,22 @@ export default function AcademicsSection({ programs = [] }) {
                   aria-controls="ac-panel"
                   tabIndex={on ? 0 : -1}
                   onClick={() => setActive(i)}
-                  className={`group relative min-w-[14.5rem] shrink-0 snap-start overflow-hidden rounded-2xl p-3.5 text-left outline-none transition duration-300 focus-visible:ring-2 focus-visible:ring-[#0A2A5E] lg:min-w-0 lg:p-4 ${
+                  className={`group relative w-[78%] max-w-[15rem] shrink-0 snap-start overflow-hidden rounded-2xl p-3.5 text-left outline-none transition duration-300 focus-visible:ring-2 focus-visible:ring-[#0A2A5E] md:w-auto md:max-w-none md:p-4 ${
                     on
                       ? `bg-gradient-to-br ${l.grad} text-white shadow-xl shadow-sky-600/30`
                       : "bg-white/85 ring-1 ring-sky-100 backdrop-blur hover:-translate-y-0.5 hover:bg-white hover:shadow-lg hover:shadow-sky-500/15 hover:ring-sky-300"
                   }`}
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3 sm:gap-3.5">
                     <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition sm:h-11 sm:w-11 ${
                         on ? "bg-white/20 text-white ring-1 ring-white/40" : "bg-sky-50 text-sky-600 ring-1 ring-sky-100"
                       }`}
                     >
                       <Icon size={20} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className={`text-[11px] font-bold ${on ? "text-white/80" : "text-[#35557F]"}`}>
+                      <p className={`truncate text-[11px] font-bold ${on ? "text-white/80" : "text-[#35557F]"}`}>
                         0{i + 1} · {l.stage}
                       </p>
                       <p className={`${H} truncate text-[15px] font-black leading-tight sm:text-base`}>{title}</p>
@@ -219,21 +218,21 @@ export default function AcademicsSection({ programs = [] }) {
           </div>
 
           {/* DETAIL PANEL */}
-          <div className="rounded-[1.75rem] bg-gradient-to-br from-sky-300 via-white to-blue-400 p-[2px] shadow-2xl shadow-sky-900/25 sm:rounded-[2rem]">
+          <div className="rounded-[1.5rem] bg-gradient-to-br from-sky-300 via-white to-blue-400 p-[2px] shadow-2xl shadow-sky-900/25 sm:rounded-[2rem]">
             <div
               id="ac-panel"
               role="tabpanel"
               aria-labelledby={`ac-tab-${active}`}
-              className="relative flex min-h-[26rem] flex-col justify-between overflow-hidden rounded-[calc(1.75rem-2px)] p-6 text-white sm:rounded-[calc(2rem-2px)] sm:p-8 md:p-10"
+              className="relative flex min-h-[23rem] flex-col justify-between overflow-hidden rounded-[calc(1.5rem-2px)] p-5 text-white sm:min-h-[26rem] sm:rounded-[calc(2rem-2px)] sm:p-8 md:p-10 lg:min-h-[30rem]"
               style={{ background: "linear-gradient(145deg,#0B3A9A 0%,#0A2A5E 55%,#061A3A 100%)" }}
             >
               {/* panel glows + dots */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full blur-3xl transition-colors duration-700"
+                className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full blur-3xl transition-colors duration-700 sm:h-64 sm:w-64"
                 style={{ background: look.glow }}
               />
-              <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-sky-500/20 blur-3xl" />
+              <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-52 w-52 rounded-full bg-sky-500/20 blur-3xl sm:h-64 sm:w-64" />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 opacity-[0.08]"
@@ -244,7 +243,7 @@ export default function AcademicsSection({ programs = [] }) {
               <span
                 key={`n-${active}`}
                 aria-hidden="true"
-                className={`${H} ac-in pointer-events-none absolute -bottom-6 right-3 select-none text-[150px] font-black leading-none text-transparent sm:text-[220px]`}
+                className={`${H} ac-in pointer-events-none absolute -bottom-4 right-2 select-none text-[104px] font-black leading-none text-transparent sm:-bottom-6 sm:right-3 sm:text-[190px] md:text-[220px]`}
                 style={{ WebkitTextStroke: "2px rgba(125,211,252,0.28)" }}
               >
                 {num}
@@ -253,36 +252,36 @@ export default function AcademicsSection({ programs = [] }) {
               {/* content (re-animates on change) */}
               <div key={active} className="relative">
                 <div className="ac-in flex items-start justify-between gap-4">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-bold ring-1 ring-white/25 backdrop-blur sm:text-sm">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold ring-1 ring-white/25 backdrop-blur sm:px-3.5 sm:text-sm">
                     <span className="h-2 w-2 rounded-full bg-sky-300 shadow-[0_0_10px_rgba(125,211,252,.9)]" />
                     {look.stage}
                   </span>
                 </div>
 
-                <div className="ac-in mt-8 flex items-center gap-5" style={{ animationDelay: "80ms" }}>
-                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center sm:h-24 sm:w-24">
+                <div className="ac-in mt-6 flex items-center gap-5 sm:mt-8" style={{ animationDelay: "80ms" }}>
+                  <div className="relative flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center sm:h-24 sm:w-24">
                     <span className="ac-pulse absolute inset-0 rounded-full border border-sky-300/50" />
                     <svg viewBox="0 0 100 100" className="ac-spin absolute inset-1 h-[calc(100%-0.5rem)] w-[calc(100%-0.5rem)]" aria-hidden="true">
                       <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(186,230,253,.55)" strokeWidth="1.5" strokeDasharray="3 8" strokeLinecap="round" />
                     </svg>
                     <span
-                      className={`relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${look.grad} text-white shadow-[0_0_30px_rgba(56,189,248,.7)] sm:h-16 sm:w-16`}
+                      className={`relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${look.grad} text-white shadow-[0_0_30px_rgba(56,189,248,.7)] sm:h-16 sm:w-16`}
                     >
-                      <CurIcon size={28} />
+                      <CurIcon className="h-6 w-6 sm:h-7 sm:w-7" />
                     </span>
                   </div>
                 </div>
 
-                <h3 className={`${H} ac-in mt-6 text-2xl font-black leading-tight sm:text-3xl md:text-4xl`} style={{ animationDelay: "140ms" }}>
+                <h3 className={`${H} ac-in mt-5 break-words text-[22px] font-black leading-tight min-[400px]:text-2xl sm:mt-6 sm:text-3xl md:text-4xl`} style={{ animationDelay: "140ms" }}>
                   {cur.title}
                 </h3>
-                <p className="ac-in mt-3 max-w-xl text-[15px] leading-7 text-sky-100/85 sm:text-base sm:leading-8" style={{ animationDelay: "200ms" }}>
+                <p className="ac-in mt-3 max-w-xl text-[14.5px] leading-7 text-sky-100/85 sm:text-base sm:leading-8" style={{ animationDelay: "200ms" }}>
                   {cur.desc}
                 </p>
               </div>
 
               {/* stage tracker */}
-              <div className="relative mt-10">
+              <div className="relative mt-8 sm:mt-10">
                 <div className="flex items-center">
                   {items.map((it, i) => (
                     <div key={it.title} className={`flex items-center ${i < total - 1 ? "flex-1" : ""}`}>
@@ -290,7 +289,7 @@ export default function AcademicsSection({ programs = [] }) {
                         type="button"
                         onClick={() => setActive(i)}
                         aria-label={`Show ${it.title}`}
-                        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black outline-none ring-2 transition focus-visible:ring-white ${
+                        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-black outline-none ring-2 transition focus-visible:ring-white sm:h-8 sm:w-8 ${
                           i === active
                             ? "bg-white text-[#0A2A5E] ring-sky-300 shadow-[0_0_18px_rgba(125,211,252,.9)]"
                             : i < active
@@ -311,7 +310,7 @@ export default function AcademicsSection({ programs = [] }) {
                     </div>
                   ))}
                 </div>
-                <div className="mt-2 hidden justify-between text-[11px] font-semibold text-sky-200/70 sm:flex">
+                <div className="mt-2 hidden justify-between text-[11px] font-semibold text-sky-200/70 md:flex">
                   {items.map((_, i) => (
                     <span key={i} className={i === active ? "text-white" : ""}>
                       {LOOKS[i % LOOKS.length].stage}
@@ -324,7 +323,7 @@ export default function AcademicsSection({ programs = [] }) {
         </div>
 
         {/* CTAs */}
-        <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center md:mt-14">
+        <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center md:mt-14">
           <Link
             href="/academics"
             className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-700 px-7 py-3.5 font-bold text-white shadow-[0_10px_28px_-8px_rgba(14,165,233,0.8)] transition hover:from-sky-400 hover:to-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A2A5E] focus-visible:ring-offset-2"
