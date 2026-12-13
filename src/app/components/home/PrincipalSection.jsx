@@ -6,8 +6,15 @@ import { Dancing_Script } from "next/font/google";
 import { Award, BookOpen, GraduationCap, HeartHandshake } from "lucide-react";
 
 const H = "font-[family-name:var(--font-head)]";
-const wrap = "mx-auto max-w-7xl px-5 md:px-8";
+const wrap = "mx-auto max-w-7xl px-4 sm:px-6 md:px-8";
 const script = Dancing_Script({ subsets: ["latin"], weight: ["600", "700"] });
+
+/* same three looks as the other sections: emerald, midnight, rose */
+const THEMES = {
+  emerald:  { deep: "#0D3B31", deep2: "#134E41", deep3: "#0A2D25", bg: "#EEF4F0", gold: "#C9992B", goldL: "#E9BE55", track: "#D5E3DB", cream: "#F6E9C6", creamInk: "#6B5A22", ink: "#10231E" },
+  midnight: { deep: "#14213D", deep2: "#1D2F57", deep3: "#0C1630", bg: "#EEF1F8", gold: "#E88D2A", goldL: "#FFC873", track: "#D8DEEE", cream: "#FCE9D2", creamInk: "#7A4A14", ink: "#0F172A" },
+  rose:     { deep: "#3B1745", deep2: "#55215F", deep3: "#260D2E", bg: "#F7F0F4", gold: "#E0607E", goldL: "#FF9DB4", track: "#EBD9E3", cream: "#FBE3EA", creamInk: "#8A2A48", ink: "#26112D" },
+};
 
 const PILLS = [
   { icon: BookOpen, label: "Knowledge" },
@@ -15,13 +22,36 @@ const PILLS = [
   { icon: Award, label: "Excellence" },
 ];
 
+const OCTAGON = "polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)";
+
+/* 8-point star lattice, a nod to Islamic geometric tiling */
+function Stars({ id, color = "#fff", size = 44, opacity = 0.12 }) {
+  const a = size * 0.2, b = size * 0.6, c = size / 2;
+  return (
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
+      <defs>
+        <pattern id={id} width={size} height={size} patternUnits="userSpaceOnUse">
+          <g fill="none" stroke={color} strokeWidth="1">
+            <rect x={a} y={a} width={b} height={b} />
+            <rect x={a} y={a} width={b} height={b} transform={`rotate(45 ${c} ${c})`} />
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} opacity={opacity} />
+    </svg>
+  );
+}
+
 /* principalPhoto = the static import:  import principalPhoto from "../images/principal.jpg"  */
 export default function PrincipalSection({
   principalName = "Principal",
   principalQualification = "",
   principalPhoto,
   schoolName = "our school",
+  theme = "emerald",
 }) {
+  const T = THEMES[theme] || THEMES.emerald;
+  const vars = Object.fromEntries(Object.entries(T).map(([k, v]) => [`--sg-${k}`, v]));
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
 
@@ -53,130 +83,140 @@ export default function PrincipalSection({
   return (
     <section
       id="principal"
-      style={{ scrollMarginTop: "5rem" }}
-      className="relative overflow-hidden bg-white py-14 sm:py-16 md:py-28"
+      style={{ ...vars, scrollMarginTop: "5rem" }}
+      className="relative overflow-hidden bg-[color:var(--sg-bg)] py-12 sm:py-16 md:py-24"
     >
       <style>{`
         @keyframes pr-spin{to{transform:rotate(360deg)}}
         @keyframes pr-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-        .pr-spin{animation:pr-spin 40s linear infinite}
+        .pr-spin{animation:pr-spin 50s linear infinite}
         .pr-bob{animation:pr-bob 4s ease-in-out infinite}
         @media (prefers-reduced-motion:reduce){.pr-spin,.pr-bob{animation:none}}
       `}</style>
 
-      {/* Navy backdrop: top block on mobile, left panel on desktop */}
-      <div className="absolute inset-x-0 top-0 h-[300px] bg-gradient-to-b from-[#0A1B33] to-[#143A6B] sm:h-[380px] md:h-[430px] lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[42%] lg:bg-gradient-to-br">
+      <div className={wrap}>
+        {/* one big panel: portrait on the green side, message on a white sheet */}
         <div
-          className="absolute inset-0 opacity-[0.07]"
-          style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "26px 26px" }}
-        />
-        <div className="absolute -left-16 bottom-6 h-56 w-56 rounded-full bg-blue-500/25 blur-[80px]" />
-        <span className="absolute left-5 top-1/2 hidden -translate-y-1/2 -rotate-90 whitespace-nowrap text-[11px] font-semibold tracking-[0.45em] text-white/30 lg:block">
-          FROM THE PRINCIPAL&apos;S DESK
-        </span>
-      </div>
+          ref={ref}
+          className="relative overflow-hidden rounded-[28px] bg-[color:var(--sg-deep)] shadow-2xl shadow-black/20 sm:rounded-[36px] lg:grid lg:grid-cols-[0.85fr_1.15fr] lg:rounded-[44px]"
+        >
+          <Stars id={`pr-bg-${theme}`} opacity={0.08} size={48} />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color:var(--sg-gold)] to-transparent" />
 
-      <div ref={ref} className={`${wrap} relative grid items-center gap-9 sm:gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20`}>
-        {/* ROUND PHOTO */}
-        <div className={`mx-auto w-full ${reveal("-translate-x-10")}`}>
-          <div className="relative mx-auto h-[220px] w-[220px] sm:h-[280px] sm:w-[280px] lg:h-[340px] lg:w-[340px]">
-            {/* glow */}
-            <div className="absolute inset-4 rounded-full bg-amber-400/30 blur-2xl" />
-            {/* rotating dashed orbit */}
-            <div className="pr-spin absolute inset-0 rounded-full border-2 border-dashed border-amber-400/70" />
+          {/* PORTRAIT */}
+          <div className={`relative flex flex-col items-center px-6 pb-20 pt-10 sm:pt-12 lg:justify-center lg:pb-12 lg:pt-14 ${reveal("-translate-y-6 lg:-translate-x-10 lg:translate-y-0")}`}>
+            <div className="relative h-[230px] w-[230px] sm:h-[290px] sm:w-[290px] lg:h-[340px] lg:w-[340px]">
+              {/* rotating dashed octagon orbit */}
+              <svg viewBox="0 0 100 100" className="pr-spin absolute -inset-4 h-[calc(100%+2rem)] w-[calc(100%+2rem)] text-[color:var(--sg-goldL)]" aria-hidden="true">
+                <polygon
+                  points="30,0 70,0 100,30 100,70 70,100 30,100 0,70 0,30"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeDasharray="3 4"
+                  vectorEffect="non-scaling-stroke"
+                  opacity="0.7"
+                />
+              </svg>
 
-            {/* gradient ring + photo */}
-            <div className="absolute inset-[14px] rounded-full bg-[conic-gradient(from_180deg,#FBBF24,#60A5FA,#FBBF24)] p-[5px] shadow-2xl shadow-slate-900/40 sm:inset-[18px] lg:inset-[22px]">
-              <div className="relative h-full w-full overflow-hidden rounded-full bg-[#0F2A4D] ring-4 ring-white">
-                {principalPhoto && (
-                  <Image
-                    src={principalPhoto}
-                    alt={principalName}
-                    fill
-                    sizes="(min-width:1024px) 300px, (min-width:640px) 240px, 190px"
-                    className="object-cover object-top"
-                  />
-                )}
+              {/* gold octagon frame + photo */}
+              <div className="absolute inset-0 bg-[color:var(--sg-gold)] p-[6px]" style={{ clipPath: OCTAGON }}>
+                <div className="relative h-full w-full bg-[color:var(--sg-deep2)]" style={{ clipPath: OCTAGON }}>
+                  {principalPhoto && (
+                    <Image
+                      src={principalPhoto}
+                      alt={principalName}
+                      fill
+                      sizes="(min-width:1024px) 340px, (min-width:640px) 290px, 230px"
+                      className="object-cover object-top"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* floating cap badge */}
+              <div className="pr-bob absolute -bottom-1 -right-1 flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--sg-gold)] text-[color:var(--sg-ink)] shadow-xl ring-4 ring-[color:var(--sg-deep)] sm:h-14 sm:w-14">
+                <GraduationCap size={24} />
               </div>
             </div>
 
-            {/* floating cap badge */}
-            <div className="pr-bob absolute bottom-3 right-1 flex h-11 w-11 items-center justify-center rounded-full bg-amber-400 text-slate-900 shadow-xl ring-4 ring-white sm:bottom-5 sm:h-12 sm:w-12 lg:bottom-8 lg:right-2 lg:h-14 lg:w-14">
-              <GraduationCap size={22} />
+            {/* name block */}
+            <div className="relative mt-8 text-center sm:mt-10">
+              <p className={`${H} text-xl font-black leading-tight text-white sm:text-2xl`}>{principalName}</p>
+              <p className="mt-2 inline-block rounded-full bg-[color:var(--sg-gold)] px-3.5 py-1 text-xs font-bold text-[color:var(--sg-ink)] sm:text-sm">
+                Principal
+              </p>
+              {principalQualification && (
+                <p className="mt-2 text-xs text-white/75 sm:text-sm">{principalQualification}</p>
+              )}
             </div>
           </div>
 
-          {/* name plate */}
-          <div className="relative z-10 mx-auto -mt-6 max-w-[290px] rounded-2xl bg-white px-5 py-3.5 text-center shadow-xl ring-1 ring-slate-200 sm:-mt-8 sm:max-w-[320px] sm:py-4">
-            <p className={`${H} text-base font-black leading-tight text-slate-900 sm:text-lg`}>{principalName}</p>
-            <p className="mt-1.5 inline-block rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-800">
-              Principal
-            </p>
-            {principalQualification && (
-              <p className="mt-1.5 text-xs text-slate-500 sm:text-sm">{principalQualification}</p>
-            )}
-          </div>
-        </div>
-
-        {/* MESSAGE */}
-        <div className={reveal("translate-x-10")} style={{ transitionDelay: shown ? "150ms" : "0ms" }}>
-          <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-100 sm:px-3.5 sm:py-1.5 sm:text-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-            Principal&apos;s message
-          </span>
-          <h2 className={`${H} mt-3 text-2xl font-black leading-tight text-slate-900 sm:text-3xl md:text-4xl lg:text-[42px]`}>
-            A Message From Our <span className="text-blue-700">Principal</span>
-          </h2>
-          <p className="mt-2 text-sm text-slate-600 sm:text-base md:text-lg">
-            Guiding our students towards knowledge, character and excellence.
-          </p>
-
-          <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-2.5">
-            {PILLS.map(({ icon: Icon, label }) => (
-              <span
-                key={label}
-                className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm"
-              >
-                <Icon size={14} className="text-blue-600" />
-                {label}
-              </span>
-            ))}
-          </div>
-
-          <figure className="relative mt-6 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200 sm:mt-8 sm:rounded-3xl sm:p-8 md:p-10">
-            <span
-              aria-hidden="true"
-              className={`${H} pointer-events-none absolute -top-1 left-4 select-none text-[72px] font-black leading-none text-amber-400/40 sm:text-[100px] md:text-[120px]`}
-            >
-              “
+          {/* MESSAGE SHEET (overlaps the green panel on mobile) */}
+          <div
+            className={`relative -mt-12 mb-3 ml-3 mr-3 rounded-[22px] bg-white p-5 shadow-xl shadow-black/10 sm:mx-5 sm:mb-5 sm:rounded-[28px] sm:p-8 md:p-10 lg:m-5 lg:-mt-0 lg:flex lg:flex-col lg:justify-center ${reveal("translate-y-8 lg:translate-x-10 lg:translate-y-0")}`}
+            style={{ transitionDelay: shown ? "150ms" : "0ms" }}
+          >
+            <span className="mb-4 block h-1 w-16 rounded-full bg-[color:var(--sg-gold)]" />
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[color:var(--sg-cream)] px-3 py-1 text-xs font-semibold text-[color:var(--sg-creamInk)] sm:px-3.5 sm:py-1.5">
+              <span className="h-1.5 w-1.5 rotate-45 bg-[color:var(--sg-gold)]" />
+              Principal&apos;s message
             </span>
-            <blockquote className="relative">
-              <p className={`${H} text-[15px] leading-7 text-slate-800 sm:text-lg sm:leading-9 md:text-[22px] md:leading-[2.4rem]`}>
-                Education is the foundation upon which we build our future. Our mission is to create an
-                environment where every student feels valued, supported and inspired to achieve excellence.
-              </p>
-              <p className="mt-4 text-[13px] leading-6 text-slate-600 sm:mt-5 sm:text-base sm:leading-8">
-                Together with our teachers, parents and community, we strive to provide every child with the
-                knowledge, confidence and values needed to become a responsible and successful citizen.
-              </p>
-            </blockquote>
 
-            <figcaption className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-slate-200 pt-5 sm:mt-8 sm:pt-6">
-              <div>
-                <p className="text-xs text-slate-500 sm:text-sm">With warm regards</p>
-                <p className={`${script.className} mt-1 text-3xl leading-none text-blue-800 sm:text-4xl`}>
-                  {principalName}
+            <h2 className={`${H} mt-3 text-2xl font-black leading-tight text-[color:var(--sg-ink)] sm:text-3xl md:text-4xl`}>
+              A Message From Our Principal
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              Guiding our students towards knowledge, character and excellence.
+            </p>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {PILLS.map(({ icon: Icon, label }) => (
+                <span
+                  key={label}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--sg-bg)] px-3 py-1.5 text-xs font-semibold text-[color:var(--sg-ink)] sm:text-sm"
+                >
+                  <Icon size={14} className="text-[color:var(--sg-gold)]" />
+                  {label}
+                </span>
+              ))}
+            </div>
+
+            <figure className="relative mt-6">
+              <span
+                aria-hidden="true"
+                className={`${H} pointer-events-none absolute -top-5 -left-1 select-none text-[80px] font-black leading-none text-[color:var(--sg-gold)] opacity-30 sm:text-[110px]`}
+              >
+                “
+              </span>
+              <blockquote className="relative">
+                <p className={`${H} text-[15px] leading-7 text-[color:var(--sg-ink)] sm:text-lg sm:leading-8 md:text-[21px] md:leading-9`}>
+                  Education is the foundation upon which we build our future. Our mission is to create an
+                  environment where every student feels valued, supported and inspired to achieve excellence.
                 </p>
-              </div>
-              <div className="text-xs sm:text-right sm:text-sm">
-                <p className="font-bold text-slate-900">
-                  {principalName}
-                  {principalQualification ? `, ${principalQualification}` : ""}
+                <p className="mt-4 text-[13px] leading-6 text-slate-600 sm:text-base sm:leading-7">
+                  Together with our teachers, parents and community, we strive to provide every child with the
+                  knowledge, confidence and values needed to become a responsible and successful citizen.
                 </p>
-                <p className="mt-0.5 text-slate-500">Principal, {schoolName}</p>
-              </div>
-            </figcaption>
-          </figure>
+              </blockquote>
+
+              <figcaption className="mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-[color:var(--sg-track)] pt-5">
+                <div>
+                  <p className="text-xs text-slate-500 sm:text-sm">With warm regards</p>
+                  <p className={`${script.className} mt-1 text-3xl leading-none text-[color:var(--sg-deep)] sm:text-4xl`}>
+                    {principalName}
+                  </p>
+                </div>
+                <div className="text-xs sm:text-right sm:text-sm">
+                  <p className="font-bold text-[color:var(--sg-ink)]">
+                    {principalName}
+                    {principalQualification ? `, ${principalQualification}` : ""}
+                  </p>
+                  <p className="mt-0.5 text-slate-500">Principal, {schoolName}</p>
+                </div>
+              </figcaption>
+            </figure>
+          </div>
         </div>
       </div>
     </section>
