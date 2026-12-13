@@ -5,18 +5,16 @@ import Link from "next/link";
 import { ArrowUpRight, Eye, GraduationCap, RefreshCw, Star, TrendingUp, Users } from "lucide-react";
 
 const H = "font-[family-name:var(--font-head)]";
-const wrap = "mx-auto max-w-7xl px-5 md:px-8";
+const wrap = "mx-auto max-w-7xl px-4 sm:px-6 md:px-8";
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com").replace(/\/+$/, "");
 
-/* ---- THEME: change these three lines to recolour the whole section ---- */
-const BG = "bg-gradient-to-br from-emerald-800 via-emerald-900 to-[#022C22]"; // section background
-const PANEL = "bg-[#022C22]"; // dark visitor panel
-const ACCENT = "text-amber-300"; // gold highlight text
-
-/* subtle 8-point star pattern (fits a school with an Islamic heritage) */
-const STAR_SVG =
-  "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 60 60'><path d='M30 4 L36 16 L48 12 L44 24 L56 30 L44 36 L48 48 L36 44 L30 56 L24 44 L12 48 L16 36 L4 30 L16 24 L12 12 L24 16 Z' fill='none' stroke='white' stroke-width='1'/></svg>";
-const STAR_BG = `url("data:image/svg+xml;utf8,${encodeURIComponent(STAR_SVG)}")`;
+/* default = navy blue + amber. Other looks: emerald, midnight, rose */
+const THEMES = {
+  navy:     { deep: "#0A1B33", deep2: "#12306A", gold: "#F5B731", goldL: "#FFD166", ink: "#0B1B33", sky: "#3B82F6" },
+  emerald:  { deep: "#0D3B31", deep2: "#134E41", gold: "#C9992B", goldL: "#E9BE55", ink: "#10231E", sky: "#2F8F77" },
+  midnight: { deep: "#14213D", deep2: "#1D2F57", gold: "#E88D2A", goldL: "#FFC873", ink: "#0F172A", sky: "#4A73C9" },
+  rose:     { deep: "#3B1745", deep2: "#55215F", gold: "#E0607E", goldL: "#FF9DB4", ink: "#26112D", sky: "#A24D95" },
+};
 
 /* Counts up to the number inside a string like "1,234", "12+" or "—" (shown as-is). */
 function useCountUp(value, start) {
@@ -47,19 +45,20 @@ function StatTile({ icon: Icon, value, title, index, shown }) {
   const display = useCountUp(value, shown);
   return (
     <div
-      className={`group relative overflow-hidden rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md transition duration-700 ease-out hover:-translate-y-1 hover:bg-white/15 hover:ring-amber-300/50 motion-reduce:transition-none sm:rounded-3xl sm:p-6 ${
+      className={`group relative overflow-hidden rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur-md transition duration-700 ease-out hover:-translate-y-1 hover:bg-white/15 motion-reduce:transition-none sm:rounded-3xl sm:p-6 ${
         shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
       }`}
       style={{ transitionDelay: shown ? `${index * 110}ms` : "0ms" }}
     >
-      <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-amber-300/15 blur-2xl transition group-hover:bg-amber-300/30" />
-      <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-200 to-amber-400 text-emerald-950 shadow-lg shadow-black/20 transition duration-500 group-hover:rotate-6 sm:h-12 sm:w-12 sm:rounded-2xl">
+      {/* gold edge that grows on hover */}
+      <span className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-[color:var(--sg-gold)] transition duration-500 group-hover:scale-x-100 motion-reduce:transition-none" />
+      <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--sg-gold)] text-[color:var(--sg-ink)] shadow-lg shadow-black/20 transition duration-500 group-hover:rotate-6 sm:h-12 sm:w-12 sm:rounded-2xl">
         <Icon size={20} />
       </span>
       <p className={`${H} relative mt-3 text-3xl font-black tabular-nums text-white sm:mt-4 sm:text-4xl lg:text-5xl`}>
         {display}
       </p>
-      <p className="relative mt-0.5 text-xs font-semibold text-emerald-100/90 sm:text-sm">{title}</p>
+      <p className="relative mt-0.5 text-xs font-semibold text-white/80 sm:text-sm">{title}</p>
     </div>
   );
 }
@@ -67,13 +66,13 @@ function StatTile({ icon: Icon, value, title, index, shown }) {
 /* One rolling digit (a 0-9 strip that slides to the right number) */
 function Digit({ d }) {
   return (
-    <span className="relative inline-block h-[1.3em] w-[0.82em] overflow-hidden rounded-md bg-black/40 ring-1 ring-amber-300/30 sm:rounded-lg">
+    <span className="relative inline-block h-[1.3em] w-[0.82em] overflow-hidden rounded-md bg-black/40 ring-1 ring-white/20 sm:rounded-lg">
       <span
         className="flex flex-col transition-transform duration-[1400ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
         style={{ transform: `translateY(-${d * 10}%)`, height: "1300%" }}
       >
         {Array.from({ length: 10 }).map((_, i) => (
-          <span key={i} className="flex h-[1.3em] flex-none items-center justify-center font-black leading-none text-amber-300">
+          <span key={i} className="flex h-[1.3em] flex-none items-center justify-center font-black leading-none text-[color:var(--sg-goldL)]">
             {i}
           </span>
         ))}
@@ -104,7 +103,8 @@ function Odometer({ value, shown }) {
 
 /* Props: values you already compute in page.jsx.
    `visitors` is the NUMBER from useVisitors() (or null). The panel keeps itself
-   up to date by polling GET /api/visitors every `pollMs`. */
+   up to date by polling GET /api/visitors every `pollMs`.
+   topColor / bottomColor = colour of the wave edges, match the sections above and below. */
 export default function StatsSection({
   studentsValue = "—",
   teachersValue = "—",
@@ -112,7 +112,13 @@ export default function StatsSection({
   visitors = null,
   apiBase = API_BASE,
   pollMs = 30000,
+  theme = "navy",
+  topColor = "text-white",
+  bottomColor = "text-slate-50",
 }) {
+  const T = THEMES[theme] || THEMES.navy;
+  const vars = Object.fromEntries(Object.entries(T).map(([k, v]) => [`--sg-${k}`, v]));
+
   const ref = useRef(null);
   const baseRef = useRef(null);
   const [shown, setShown] = useState(false);
@@ -177,69 +183,73 @@ export default function StatsSection({
   ];
 
   return (
-    <section className={`relative overflow-hidden ${BG} pb-16 pt-14 md:pb-24 md:pt-20`}>
+    <section style={vars} className="relative overflow-hidden bg-[color:var(--sg-deep)] pb-16 pt-14 md:pb-24 md:pt-20">
       <style>{`
         @keyframes st-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,24px)}}
         .st-drift{animation:st-drift 16s ease-in-out infinite}
         @media (prefers-reduced-motion:reduce){.st-drift{animation:none}}
       `}</style>
 
-      {/* background: star pattern + glows */}
-      <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: STAR_BG, backgroundSize: "64px 64px" }} />
-      <div className="st-drift pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-emerald-400/25 blur-[100px]" />
-      <div className="st-drift pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-amber-300/20 blur-[100px]" />
+      {/* standard background: diagonal gradient + two soft glows + faint dot grid */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[color:var(--sg-deep2)] via-[color:var(--sg-deep)] to-[color:var(--sg-deep)]" />
+      <div className="st-drift pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[color:var(--sg-sky)] opacity-30 blur-[100px]" />
+      <div className="st-drift pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-[color:var(--sg-gold)] opacity-15 blur-[100px]" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.06]"
+        style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "26px 26px" }}
+      />
 
-      {/* shallow wave edges (white above, light grey below) */}
-      <svg className="pointer-events-none absolute inset-x-0 top-0 block h-5 w-full text-white md:h-9" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
+      {/* shallow wave edges: set topColor / bottomColor to match neighbouring sections */}
+      <svg className={`pointer-events-none absolute inset-x-0 top-0 block h-5 w-full md:h-9 ${topColor}`} viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
         <path fill="currentColor" d="M0 0H1440V44C1200 6 960 6 720 34C480 62 240 62 0 28Z" />
       </svg>
-      <svg className="pointer-events-none absolute inset-x-0 bottom-0 block h-5 w-full rotate-180 text-slate-50 md:h-9" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
+      <svg className={`pointer-events-none absolute inset-x-0 bottom-0 block h-5 w-full rotate-180 md:h-9 ${bottomColor}`} viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
         <path fill="currentColor" d="M0 0H1440V44C1200 6 960 6 720 34C480 62 240 62 0 28Z" />
       </svg>
 
-      <div ref={ref} className={`${wrap} relative grid items-center gap-7 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14`}>
+      <div ref={ref} className={`${wrap} relative grid items-center gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14`}>
         {/* LEFT: heading + live visitors */}
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+          <p className="inline-flex items-center gap-2 text-sm font-medium text-[color:var(--sg-goldL)]">
+            <span className="h-px w-8 bg-[color:var(--sg-gold)]" />
             Our achievements
-          </span>
-          <h2 className={`${H} mt-3 text-2xl font-black leading-tight text-white sm:text-3xl md:text-4xl lg:text-[44px]`}>
-            Growing Through <span className={ACCENT}>Excellence</span>
+          </p>
+          <h2 className={`${H} mt-3 text-3xl font-black leading-tight text-white md:text-4xl lg:text-[46px]`}>
+            Growing Through Excellence
           </h2>
-          <p className="mt-2.5 max-w-md text-sm leading-6 text-emerald-100/90 sm:text-base">
+          <p className="mt-3 max-w-md text-sm leading-6 text-white/75 sm:text-base">
             A growing school family, and a community that keeps growing with us.
           </p>
 
           {/* live visitors panel */}
           <div
-            className={`relative mt-5 overflow-hidden rounded-3xl ${PANEL} p-4 shadow-2xl shadow-black/30 ring-1 ring-amber-300/30 transition duration-700 motion-reduce:transition-none sm:mt-6 sm:p-6 ${
+            className={`relative mt-6 overflow-hidden rounded-[24px] bg-black/30 p-4 shadow-2xl shadow-black/30 ring-1 ring-white/15 backdrop-blur-md transition duration-700 motion-reduce:transition-none sm:p-6 ${
               shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
             }`}
           >
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-300/15 blur-3xl" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[color:var(--sg-gold)] via-[color:var(--sg-sky)] to-transparent" />
 
             <div className="relative flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-amber-300 text-emerald-950 sm:h-12 sm:w-12 sm:rounded-2xl">
+                <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--sg-gold)] text-[color:var(--sg-ink)] sm:h-12 sm:w-12 sm:rounded-2xl">
                   <Eye size={21} />
                   <span className="absolute -right-1 -top-1 flex h-3 w-3">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-[#022C22]" />
+                    <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-[color:var(--sg-deep)]" />
                   </span>
                 </span>
                 <div>
                   <p className={`${H} text-base font-black text-white sm:text-lg`}>Website visitors</p>
-                  <p className="text-[11px] font-bold text-emerald-300 sm:text-xs">LIVE · updates automatically</p>
+                  <p className="text-[11px] font-bold text-emerald-300 sm:text-xs">Live, updates automatically</p>
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 ring-1 ring-white/15">
-                <RefreshCw size={12} className={spin ? "animate-spin text-amber-300" : "text-slate-400"} />
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/80 ring-1 ring-white/15">
+                <RefreshCw size={12} className={spin ? "animate-spin text-[color:var(--sg-goldL)]" : "text-white/50"} />
                 {Math.round(pollMs / 1000)}s
               </span>
             </div>
 
-            <div className="relative mt-4 flex justify-center sm:mt-5 sm:justify-start">
+            <div className="relative mt-5 flex justify-center sm:justify-start">
               <Odometer value={current} shown={shown} />
             </div>
 
@@ -259,18 +269,18 @@ export default function StatsSection({
 
           <Link
             href="/online-admission"
-            className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 p-4 text-emerald-950 shadow-xl shadow-black/20 transition duration-700 ease-out hover:-translate-y-1 motion-reduce:transition-none sm:rounded-3xl sm:p-6 ${
+            className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[color:var(--sg-gold)] p-4 text-[color:var(--sg-ink)] shadow-xl shadow-black/20 transition duration-700 ease-out hover:-translate-y-1 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:rounded-3xl sm:p-6 ${
               shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
             }`}
             style={{ transitionDelay: shown ? "330ms" : "0ms" }}
           >
             <div className="pointer-events-none absolute -bottom-8 -right-8 h-28 w-28 rounded-full bg-white/30 blur-2xl" />
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-950 text-amber-300 transition group-hover:rotate-45 sm:h-12 sm:w-12 sm:rounded-2xl">
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--sg-deep)] text-[color:var(--sg-goldL)] transition group-hover:rotate-45 sm:h-12 sm:w-12 sm:rounded-2xl">
               <ArrowUpRight size={20} />
             </span>
             <div className="relative mt-3 sm:mt-4">
               <p className={`${H} text-lg font-black leading-tight sm:text-2xl`}>Join our school family</p>
-              <p className="mt-1 text-xs font-semibold text-emerald-900 sm:text-sm">Apply for admission</p>
+              <p className="mt-1 text-xs font-semibold opacity-80 sm:text-sm">Apply for admission</p>
             </div>
           </Link>
         </div>

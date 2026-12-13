@@ -259,6 +259,18 @@ export default function Home() {
      yearsOfService={yearsOfService}
    />
 
+    {/* NOTICES + EVENTS */}
+       <NoticesSection fallbackEvents={fallbackEvents} />
+
+
+            {/* STATS */}
+       <StatsSection
+  studentsValue={studentsValue}
+  teachersValue={teachersValue}
+  yearsOfService={yearsOfService}
+  visitors={visitors}
+/>
+
         {/* SCHOOL AT A GLANCE */}
           <SchoolGlance facts={schoolFacts} schoolName={schoolName} />
 
@@ -278,16 +290,9 @@ export default function Home() {
         {/* FACILITIES */}
           <FacilitiesSection facilities={facilities} />
 
-        {/* STATS */}
-       <StatsSection
-  studentsValue={studentsValue}
-  teachersValue={teachersValue}
-  yearsOfService={yearsOfService}
-  visitors={visitors}
-/>
+   
 
-        {/* NOTICES + EVENTS */}
-       <NoticesSection fallbackEvents={fallbackEvents} />
+       
 
         
         {/* GALLERY */}
