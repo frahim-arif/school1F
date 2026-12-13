@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Sun, ShieldCheck, Building2, GraduationCap, MapPin, ArrowUpRight } from "lucide-react";
+import { ShieldCheck, Building2, MapPin } from "lucide-react";
 
 const H = "font-[family-name:var(--font-head)]";
 const wrap = "mx-auto max-w-7xl px-5 md:px-8";
+
+/* palette: deep green #0D3B31, mint-white #EEF4F0, gold #C9992B, ink #10231E */
 
 function useCountUp(target, start) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!start) return;
-    let raf;
-    let t0;
+    let raf, t0;
     const step = (t) => {
       if (!t0) t0 = t;
-      const p = Math.min((t - t0) / 1500, 1);
+      const p = Math.min((t - t0) / 1600, 1);
       setN(Math.round(target * (1 - Math.pow(1 - p, 3))));
       if (p < 1) raf = requestAnimationFrame(step);
     };
@@ -24,46 +25,61 @@ function useCountUp(target, start) {
   return n;
 }
 
-/*
-  Tile = card with an animated (rotating light) border.
-  wrapper  -> 1.5px padding + clipped rotating beam behind
-  inner    -> the real card content on top
-*/
-function Tile({ i, shown, span = "", dark = false, shadow = "shadow-lg shadow-slate-900/5", className = "", children }) {
+/* 8-point star lattice (two overlapping squares), a nod to Islamic geometric tiling */
+function Stars({ id, color = "#fff", size = 44, opacity = 0.12 }) {
+  const a = size * 0.2, b = size * 0.6, c = size / 2;
+  return (
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
+      <defs>
+        <pattern id={id} width={size} height={size} patternUnits="userSpaceOnUse">
+          <g fill="none" stroke={color} strokeWidth="1">
+            <rect x={a} y={a} width={b} height={b} />
+            <rect x={a} y={a} width={b} height={b} transform={`rotate(45 ${c} ${c})`} />
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} opacity={opacity} />
+    </svg>
+  );
+}
+
+function toMin(s, fallback) {
+  const m = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(s || "");
+  if (!m) return fallback;
+  let h = +m[1] % 12;
+  if (/pm/i.test(m[3] || "")) h += 12;
+  return h * 60 + (+m[2] || 0);
+}
+const pol = (cx, cy, r, deg) => {
+  const a = (deg * Math.PI) / 180;
+  return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+};
+
+const STEPS = ["Nursery", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+const stage = (i) => (i <= 4 ? 0 : i <= 8 ? 1 : 2);
+const STAGE_NAME = ["Primary", "Middle", "Secondary"];
+const STAGE_COLOR = ["#7CC4AE", "#2F8F77", "#0D3B31"];
+
+function Tile({ shown, i, span = "", className = "", children }) {
   return (
     <div
-      className={`${shown ? "sg-in" : "opacity-0"} relative overflow-hidden rounded-2xl p-[1.5px] md:rounded-3xl ${
-        dark ? "bg-white/10" : "bg-slate-200"
-      } ${shadow} ${span}`}
-      style={shown ? { animationDelay: `${i * 120}ms` } : undefined}
+      className={`${shown ? "sg-in" : "opacity-0"} relative overflow-hidden rounded-[28px] p-5 md:p-7 ${span} ${className}`}
+      style={shown ? { animationDelay: `${i * 110}ms` } : undefined}
     >
-      <span
-        aria-hidden="true"
-        className={`sg-beam ${dark ? "sg-beam-dark" : "sg-beam-light"}`}
-        style={{ animationDelay: `-${i * 1.3}s` }}
-      />
-      <div className={`relative h-full overflow-hidden rounded-[14.5px] p-4 sm:p-5 md:rounded-[22.5px] md:p-7 ${className}`}>
-        {children}
-      </div>
+      {children}
     </div>
   );
 }
 
-/* facts = same array as before: [{ label, value }, ...]  (icons are not needed here) */
-export default function SchoolGlanceBento({
-  facts = [],
-  schoolName = "Adarsha Markaz Academy",
-}) {
+export default function SchoolGlanceBento({ facts = [], schoolName = "Adarsha Markaz Academy" }) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
+  const [hot, setHot] = useState(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setShown(true);
-      return;
-    }
+    if (typeof IntersectionObserver === "undefined") return setShown(true);
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
@@ -77,7 +93,7 @@ export default function SchoolGlanceBento({
     return () => io.disconnect();
   }, []);
 
-  const get = (label, fallback) => facts.find((f) => f.label === label)?.value || fallback;
+  const get = (label, fb) => facts.find((f) => f.label === label)?.value || fb;
   const est = get("Established", "2014");
   const classes = get("Classes", "Nursery to Class XII");
   const timing = get("School timing", "9:00 AM – 12:35 PM");
@@ -89,163 +105,162 @@ export default function SchoolGlanceBento({
   const [tStart, tEnd] = timing.split(/\s*[–-]\s*/);
   const [boardMain, boardNote] = board.replace(")", "").split(" (");
 
+  /* clock dial for school hours */
+  const s = toMin(tStart, 540), e = toMin(tEnd, 755);
+  const dur = (e - s + 1440) % 1440;
+  const a0 = ((s % 720) / 720) * 360;
+  const a1 = a0 + (dur / 720) * 360;
+  const [x0, y0] = pol(70, 70, 52, a0);
+  const [x1, y1] = pol(70, 70, 52, a1);
+  const arc = `M${x0} ${y0} A52 52 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+  const ticks = Array.from({ length: 12 }, (_, k) => k * 30);
+
   return (
-    <section className="relative bg-slate-50 pb-8 md:pb-10">
+    <section className="relative bg-[#EEF4F0] pb-10 md:pb-14">
       <style>{`
-        @keyframes sg-in{from{opacity:0;transform:translateY(28px) scale(.97)}to{opacity:1;transform:none}}
-        @keyframes sg-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+        @keyframes sg-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+        @keyframes sg-rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
         @keyframes sg-spin{to{transform:rotate(360deg)}}
-        @keyframes sg-draw{from{stroke-dashoffset:200}to{stroke-dashoffset:0}}
-        @keyframes sg-glow{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.55)}50%{box-shadow:0 0 0 14px rgba(251,191,36,0)}}
-        .sg-in{animation:sg-in .8s cubic-bezier(.22,1,.36,1) both}
-        .sg-grow{animation:sg-grow .7s cubic-bezier(.22,1,.36,1) both}
-        .sg-spin{animation:sg-spin 22s linear infinite}
-        .sg-draw{stroke-dasharray:200;animation:sg-draw 1.6s .4s ease-out both}
-        .sg-glow{animation:sg-glow 2.4s ease-out infinite}
-
-        /* animated border beam: big square, centred on the card, rotating behind it */
-        .sg-beam{position:absolute;left:50%;top:50%;width:200%;aspect-ratio:1/1;margin-left:-100%;margin-top:-100%;animation:sg-spin 6s linear infinite;pointer-events:none}
-        .sg-beam-light{background:conic-gradient(from 0deg,transparent 0%,transparent 58%,#60A5FA 80%,#F59E0B 96%,transparent 100%)}
-        .sg-beam-dark{background:conic-gradient(from 0deg,transparent 0%,transparent 58%,#FBBF24 82%,#ffffff 97%,transparent 100%)}
-
-        @media (prefers-reduced-motion:reduce){.sg-in,.sg-grow,.sg-spin,.sg-draw,.sg-glow,.sg-beam{animation:none!important;opacity:1!important}}
+        @keyframes sg-sweep{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+        .sg-in{animation:sg-in .7s cubic-bezier(.22,1,.36,1) both}
+        .sg-rise{animation:sg-rise .6s cubic-bezier(.22,1,.36,1) both}
+        .sg-spin{animation:sg-spin 24s linear infinite}
+        .sg-sweep{stroke-dasharray:1;animation:sg-sweep 1.6s .5s cubic-bezier(.22,1,.36,1) both}
+        @media (prefers-reduced-motion:reduce){.sg-in,.sg-rise,.sg-spin,.sg-sweep{animation:none!important;opacity:1!important}}
       `}</style>
 
-      {/* Header band, continues the hero's navy */}
-      <div className="relative overflow-hidden bg-[#0A1B33] pb-20 pt-8 md:pb-28 md:pt-14">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "28px 28px" }}
-        />
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-blue-500/25 blur-[90px] md:h-72 md:w-72 md:blur-[100px]" />
+      {/* header band */}
+      <div className="relative overflow-hidden bg-[#0D3B31] pb-24 pt-12 md:pb-32 md:pt-16">
+        <Stars id="sg-h" opacity={0.1} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#C9992B] to-transparent" />
         <div className={`${wrap} relative text-center`}>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-blue-100 ring-1 ring-white/15 sm:px-3.5 sm:py-1.5 sm:text-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-            School at a glance
-          </span>
-          <h2 className={`${H} mx-auto mt-3 max-w-2xl text-xl font-black leading-tight text-white sm:mt-4 sm:text-2xl md:text-4xl`}>
-            {schoolName} <span className="text-amber-400">in five quick facts</span>
+          <p className="text-sm font-medium text-emerald-100/80">School at a glance</p>
+          <h2 className={`${H} mx-auto mt-3 max-w-3xl text-2xl font-black leading-tight text-white sm:text-3xl md:text-5xl`}>
+            {schoolName}, in five facts
           </h2>
         </div>
       </div>
 
-      {/* Bento grid */}
-      <div className={`${wrap} -mt-12 md:-mt-16`}>
+      <div className={`${wrap} -mt-14 md:-mt-20`}>
         <div ref={ref} className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-12 lg:gap-5">
-          {/* 1. Established (tall) */}
+          {/* 1. Established: gold arch window */}
           <Tile
             i={0}
             shown={shown}
-            dark
             span="md:col-span-2 lg:col-span-4 lg:row-span-2"
-            shadow="shadow-xl shadow-blue-900/20"
-            className="flex min-h-[210px] flex-col justify-between bg-gradient-to-br from-[#0F2A4D] via-[#12366A] to-blue-700 text-white sm:min-h-[260px] lg:min-h-[300px]"
+            className="flex flex-col items-center justify-between bg-[#0D3B31] text-white shadow-xl shadow-emerald-950/25"
           >
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl md:h-48 md:w-48" />
-            <p className="relative text-[13px] font-semibold text-blue-100 md:text-sm">Established</p>
-            <div className="relative">
-              <p
-                className={`${H} text-[72px] font-black leading-none text-transparent sm:text-[110px] lg:text-[120px]`}
-                style={{ WebkitTextStroke: "2px #FBBF24" }}
-              >
-                {est}
-              </p>
-              <div className="mt-3 flex items-center gap-3 md:mt-5">
-                <span className="rounded-lg bg-amber-400 px-3 py-1.5 text-lg font-black text-slate-900 md:rounded-xl md:px-3.5 md:py-2 md:text-xl">
-                  {yearsCount}+
-                </span>
-                <p className="text-[13px] leading-5 text-blue-100 md:text-sm">
-                  years of teaching,
-                  <br />
-                  learning and growing
-                </p>
+            <Stars id="sg-e" opacity={0.08} />
+            <p className="relative self-start text-sm font-medium text-emerald-100/80">Established</p>
+            <div className="relative mt-6 w-full max-w-[250px] rounded-t-[999px] border-2 border-[#C9992B] p-2">
+              <div className="relative overflow-hidden rounded-t-[999px] bg-gradient-to-b from-[#134E41] to-[#0A2D25] px-3 pb-6 pt-20 text-center ring-1 ring-[#C9992B]/40">
+                <Stars id="sg-a" color="#C9992B" opacity={0.28} size={30} />
+                <p className={`${H} relative text-6xl font-black leading-none tracking-tight text-[#E9BE55] sm:text-7xl`}>{est}</p>
+                <p className="relative mt-5 text-[13px] text-emerald-100/80">Teaching since</p>
               </div>
+            </div>
+            <div className="relative mt-6 flex items-center gap-3 self-start">
+              <span className={`${H} rounded-xl bg-[#C9992B] px-3.5 py-2 text-xl font-black text-[#10231E]`}>{yearsCount}+</span>
+              <p className="text-[13px] leading-5 text-emerald-100/90 md:text-sm">
+                years of teaching,
+                <br />
+                learning and growing
+              </p>
             </div>
           </Tile>
 
-          {/* 2. Classes: rising staircase */}
-          <Tile i={1} shown={shown} span="md:col-span-2 lg:col-span-8" className="bg-white">
-            <div className="flex items-start justify-between gap-3">
+          {/* 2. Classes: staircase with named steps */}
+          <Tile i={1} shown={shown} span="md:col-span-2 lg:col-span-8" className="bg-white shadow-lg shadow-emerald-950/5">
+            <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[13px] font-medium text-slate-500 md:text-sm">Classes</p>
-                <p className={`${H} mt-0.5 text-lg font-black text-slate-900 md:mt-1 md:text-2xl`}>{classes}</p>
+                <p className={`${H} mt-0.5 text-xl font-black text-[#10231E] md:text-3xl`}>{classes}</p>
               </div>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 md:h-11 md:w-11">
-                <GraduationCap size={20} />
-              </span>
+              <div className="min-w-[84px] rounded-2xl bg-[#EEF4F0] px-3 py-2 text-center" aria-live="polite">
+                <p className={`${H} text-lg font-black text-[#0D3B31] md:text-2xl`}>{hot === null ? "13" : STEPS[hot]}</p>
+                <p className="text-[11px] text-slate-500">{hot === null ? "levels" : STAGE_NAME[stage(hot)]}</p>
+              </div>
             </div>
-            <div className="mt-4 flex h-16 items-end gap-1 sm:mt-5 sm:h-24 sm:gap-2 md:mt-6 md:h-28">
-              {Array.from({ length: 13 }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`flex-1 origin-bottom rounded-t-md ${
-                    i === 12 ? "bg-gradient-to-t from-amber-500 to-amber-300" : "bg-gradient-to-t from-blue-700 to-blue-400"
-                  } ${shown ? "sg-grow" : "scale-y-0"}`}
-                  style={{
-                    height: `${20 + i * (80 / 12)}%`,
-                    animationDelay: shown ? `${400 + i * 70}ms` : undefined,
-                  }}
-                />
+
+            <div className="mt-6 flex h-28 items-end gap-1 sm:h-32 sm:gap-1.5 md:h-40" onMouseLeave={() => setHot(null)}>
+              {STEPS.map((label, i) => (
+                <button
+                  key={label}
+                  type="button"
+                  onMouseEnter={() => setHot(i)}
+                  onFocus={() => setHot(i)}
+                  onBlur={() => setHot(null)}
+                  aria-label={i === 0 ? "Nursery" : `Class ${label}`}
+                  className="group flex h-full flex-1 flex-col justify-end outline-none"
+                >
+                  <span
+                    className={`block origin-bottom rounded-t-lg transition-all duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[#C9992B] ${
+                      shown ? "sg-rise" : "scale-y-0"
+                    }`}
+                    style={{
+                      height: `${22 + i * (78 / 12)}%`,
+                      background: i === 12 ? "#C9992B" : STAGE_COLOR[stage(i)],
+                      opacity: hot === null || hot === i ? 1 : 0.35,
+                      animationDelay: shown ? `${350 + i * 60}ms` : undefined,
+                    }}
+                  />
+                  <span className={`mt-1.5 hidden text-center text-[10px] font-semibold md:block ${hot === i ? "text-[#0D3B31]" : "text-slate-400"}`}>
+                    {i === 0 ? "N" : label}
+                  </span>
+                </button>
               ))}
             </div>
-            <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-slate-500 md:mt-3 md:text-xs">
-              <span>Nursery</span>
-              <span className="hidden gap-2 sm:flex">
-                {["Primary", "Middle", "Secondary"].map((s) => (
-                  <span key={s} className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
-                    {s}
-                  </span>
-                ))}
-              </span>
-              <span>Class XII</span>
-            </div>
-          </Tile>
 
-          {/* 3. Timing: sun arc (row on mobile, stacked from sm up) */}
-          <Tile
-            i={2}
-            shown={shown}
-            span="lg:col-span-4"
-            className="bg-gradient-to-br from-amber-50 to-orange-50"
-          >
-            <p className="hidden text-sm font-medium text-amber-800/70 sm:block">School timing</p>
-            <div className="flex items-center gap-4 sm:block">
-              <div className="relative h-16 w-28 shrink-0 sm:mx-auto sm:mt-3 sm:h-24 sm:w-full sm:max-w-[220px]">
-                <svg viewBox="0 0 140 72" className="h-full w-full">
-                  <path d="M10 66 A60 60 0 0 1 130 66" fill="none" stroke="#FCD34D" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" />
-                  <path
-                    d="M10 66 A60 60 0 0 1 130 66"
-                    fill="none"
-                    stroke="#F59E0B"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    className={shown ? "sg-draw" : ""}
-                  />
-                  <circle cx="10" cy="66" r="4.5" fill="#F59E0B" />
-                  <circle cx="130" cy="66" r="4.5" fill="#F59E0B" />
-                </svg>
-                <span className="sg-glow absolute left-1/2 top-0 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full bg-amber-400 text-white sm:h-10 sm:w-10">
-                  <Sun size={18} className="sm:h-[22px] sm:w-[22px]" />
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
+              {STAGE_NAME.map((n, i) => (
+                <span key={n} className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: STAGE_COLOR[i] }} />
+                  {n}
                 </span>
-              </div>
+              ))}
+            </div>
+          </Tile>
 
-              {/* mobile: label + one-line timing */}
+          {/* 3. Timing: real clock dial with school hours highlighted */}
+          <Tile i={2} shown={shown} span="lg:col-span-4" className="bg-white shadow-lg shadow-emerald-950/5">
+            <div className="flex items-center gap-4 sm:flex-col sm:items-stretch sm:gap-3">
+              <p className="hidden text-sm font-medium text-slate-500 sm:block">School timing</p>
+              <svg viewBox="0 0 140 140" className="h-28 w-28 shrink-0 sm:mx-auto sm:h-40 sm:w-40" role="img" aria-label={`School hours ${timing}`}>
+                <circle cx="70" cy="70" r="64" fill="#EEF4F0" />
+                <circle cx="70" cy="70" r="52" fill="none" stroke="#D5E3DB" strokeWidth="10" />
+                {ticks.map((d) => {
+                  const [ax, ay] = pol(70, 70, 60, d);
+                  const [bx, by] = pol(70, 70, 64, d);
+                  return <line key={d} x1={ax} y1={ay} x2={bx} y2={by} stroke="#0D3B31" strokeWidth={d % 90 === 0 ? 2.5 : 1} />;
+                })}
+                <path d={arc} pathLength="1" fill="none" stroke="#C9992B" strokeWidth="10" strokeLinecap="round" className={shown ? "sg-sweep" : ""} />
+                <text x="70" y="68" textAnchor="middle" fontSize="19" fontWeight="800" fill="#0D3B31">
+                  {Math.floor(dur / 60)}h {String(dur % 60).padStart(2, "0")}m
+                </text>
+                <text x="70" y="84" textAnchor="middle" fontSize="9" fill="#64748B">
+                  every school day
+                </text>
+              </svg>
               <div className="min-w-0 flex-1 sm:hidden">
-                <p className="text-[13px] font-medium text-amber-800/70">School timing</p>
-                <p className={`${H} mt-0.5 text-[15px] font-black leading-snug text-slate-900`}>{timing}</p>
+                <p className="text-[13px] font-medium text-slate-500">School timing</p>
+                <p className={`${H} mt-0.5 text-base font-black text-[#10231E]`}>{timing}</p>
               </div>
-
-              {/* sm+: start / end under the arc */}
-              <div className="mt-1 hidden items-center justify-between sm:flex">
-                <p className={`${H} text-base font-black text-slate-900`}>{tStart}</p>
-                <p className={`${H} text-base font-black text-slate-900`}>{tEnd}</p>
+              <div className="hidden items-center justify-between sm:flex">
+                <div>
+                  <p className="text-[11px] text-slate-500">Bell rings</p>
+                  <p className={`${H} text-base font-black text-[#10231E]`}>{tStart}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[11px] text-slate-500">School ends</p>
+                  <p className={`${H} text-base font-black text-[#10231E]`}>{tEnd}</p>
+                </div>
               </div>
             </div>
           </Tile>
 
-          {/* 4. Board: rotating seal */}
-          <Tile i={3} shown={shown} span="lg:col-span-4" className="flex items-center gap-4 bg-white sm:gap-5">
-            <div className="relative h-20 w-20 shrink-0 text-blue-700 sm:h-28 sm:w-28">
+          {/* 4. Board: rotating stamp */}
+          <Tile i={3} shown={shown} span="lg:col-span-4" className="flex items-center gap-4 bg-[#F6E9C6] shadow-lg shadow-emerald-950/5 sm:gap-5">
+            <div className="relative h-24 w-24 shrink-0 text-[#0D3B31] sm:h-32 sm:w-32">
               <svg viewBox="0 0 120 120" className="sg-spin absolute inset-0 h-full w-full">
                 <defs>
                   <path id="sg-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
@@ -254,14 +269,14 @@ export default function SchoolGlanceBento({
                   <textPath href="#sg-circle">ASSEB • PRIOR PERMISSION • ASSEB • PRIOR PERMISSION •</textPath>
                 </text>
               </svg>
-              <span className="absolute inset-[19px] flex items-center justify-center rounded-full bg-blue-50 text-blue-700 ring-1 ring-blue-100 sm:inset-[26px]">
-                <ShieldCheck size={28} className="h-5 w-5 sm:h-7 sm:w-7" />
+              <span className="absolute inset-[20px] flex items-center justify-center rounded-full bg-[#0D3B31] text-[#E9BE55] sm:inset-[28px]">
+                <ShieldCheck className="h-6 w-6 sm:h-8 sm:w-8" />
               </span>
             </div>
             <div className="min-w-0">
-              <p className="text-[13px] font-medium text-slate-500 md:text-sm">School board</p>
-              <p className={`${H} mt-0.5 text-lg font-black text-slate-900 sm:mt-1 sm:text-xl`}>{boardMain}</p>
-              {boardNote && <p className="mt-0.5 text-[13px] leading-5 text-slate-600 sm:mt-1 sm:text-sm">{boardNote}</p>}
+              <p className="text-[13px] font-medium text-[#6B5A22] md:text-sm">School board</p>
+              <p className={`${H} mt-0.5 text-xl font-black text-[#10231E] sm:text-2xl`}>{boardMain}</p>
+              {boardNote && <p className="mt-1 text-[13px] leading-5 text-[#6B5A22] sm:text-sm">{boardNote}</p>}
             </div>
           </Tile>
 
@@ -269,29 +284,22 @@ export default function SchoolGlanceBento({
           <Tile
             i={4}
             shown={shown}
-            dark
             span="md:col-span-2 lg:col-span-12"
-            shadow="shadow-xl shadow-slate-900/10"
-            className="flex flex-col gap-3.5 bg-[#0A1B33] text-white sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+            className="flex flex-col gap-4 bg-[#0D3B31] text-white shadow-xl shadow-emerald-950/20 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div
-              className="pointer-events-none absolute inset-0 opacity-[0.07]"
-              style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "24px 24px" }}
-            />
-            <div className="pointer-events-none absolute -right-10 top-0 h-full w-64 bg-gradient-to-l from-blue-600/30 to-transparent" />
-            <div className="relative flex items-center gap-3.5 sm:gap-5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-900 sm:h-14 sm:w-14 sm:rounded-2xl">
-                <Building2 size={22} className="sm:h-[26px] sm:w-[26px]" />
+            <Stars id="sg-b" color="#C9992B" opacity={0.18} />
+            <div className="relative flex items-center gap-4 sm:gap-5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C9992B] text-[#10231E] sm:h-14 sm:w-14">
+                <Building2 className="h-6 w-6 sm:h-7 sm:w-7" />
               </span>
               <div className="min-w-0">
-                <p className="text-[13px] font-medium text-blue-200 md:text-sm">Affiliated to</p>
-                <p className={`${H} mt-0.5 text-lg font-black leading-snug sm:mt-1 md:text-2xl`}>{affil}</p>
+                <p className="text-[13px] font-medium text-emerald-100/80 md:text-sm">Affiliated to</p>
+                <p className={`${H} mt-0.5 text-xl font-black leading-snug md:text-3xl`}>{affil}</p>
               </div>
             </div>
-            <span className="relative inline-flex items-center gap-1.5 self-start rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/15 sm:gap-2 sm:self-auto sm:px-4 sm:py-2 sm:text-sm">
-              <MapPin size={15} className="text-amber-400" />
+            <span className="relative inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-4 py-2 text-sm font-semibold ring-1 ring-white/20 sm:self-auto">
+              <MapPin size={16} className="text-[#E9BE55]" />
               Assam, India
-              <ArrowUpRight size={14} className="text-blue-200" />
             </span>
           </Tile>
         </div>
