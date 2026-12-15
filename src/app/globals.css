@@ -1,51 +1,55 @@
+
 @import "tailwindcss";
 
-html,
-body{
-    margin:0;
-    padding:0;
-    font-family:Arial, Helvetica, sans-serif;
-    background:#f1f5f9;
+:root {
+  --erp-primary: #244b9b;
+  --erp-sidebar: #172b55;
+  --erp-background: #f5f7fb;
+  --erp-border: #e5eaf2;
+  --erp-text: #263449;
 }
-
-*{
-    box-sizing:border-box;
-}
-
-::-webkit-scrollbar{
-    width:8px;
-}
-
-::-webkit-scrollbar-thumb{
-    background:#10b981;
-    border-radius:10px;
-}
-
-::-webkit-scrollbar-track{
-    background:#e5e7eb;
-}@import "tailwindcss";
 
 html,
-body{
-    margin:0;
-    padding:0;
-    font-family:Arial, Helvetica, sans-serif;
-    background:#f1f5f9;
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--erp-background);
+  color: var(--erp-text);
 }
 
-*{
-    box-sizing:border-box;
+* {
+  box-sizing: border-box;
 }
 
-::-webkit-scrollbar{
-    width:8px;
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
-::-webkit-scrollbar-thumb{
-    background:#10b981;
-    border-radius:10px;
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
-::-webkit-scrollbar-track{
-    background:#e5e7eb;
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b9c7dc;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #edf1f7;
+}
+
+::selection {
+  background: #dbeafe;
+  color: #172b55;
 }
