@@ -127,7 +127,7 @@ export default function TransportationDashboard() {
         throw new Error(data.message || "Unable to load transport data");
       }
 
-      setStats(data.stats || data.data?.stats || {});
+      setStats(data.data?.stats || data.data || data.stats || {});
       setApiConnected(true);
       setUpdatedAt(new Date().toLocaleTimeString("en-IN"));
     } catch (err) {
