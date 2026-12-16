@@ -3,16 +3,26 @@ const API = (
   process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com"
 ).replace(/\/+$/, "");
 
+function getAuthHeaders(options = {}) {
+  const token =
+    typeof window !== "undefined"
+      ? localStorage.getItem("token")
+      : null;
+
+  return {
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+}
+
 export async function examRequest(path, options = {}) {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
 
   const response = await fetch(`${API}/api/exams${cleanPath}`, {
     ...options,
     cache: "no-store",
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers: getAuthHeaders(options),
   });
 
   const data = await response.json().catch(() => ({}));
@@ -35,10 +45,7 @@ export async function schoolRequest(path, options = {}) {
     response = await fetch(`${API}/api${cleanPath}`, {
       ...options,
       cache: "no-store",
-      headers: {
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...options.headers,
-      },
+      headers: getAuthHeaders(options),
     });
   } catch (error) {
     throw new Error(
