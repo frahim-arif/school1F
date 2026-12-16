@@ -141,21 +141,28 @@ const menuItems = [
       { title: "Payroll Settings", href: "/admin/payroll/settings" },
     ],
   },
-  {
-    title: "Examinations", icon: HiOutlineAcademicCap,
-    children: [
-      { title: "Exam Dashboard", href: "/admin/exams" },
-      { title: "Create Exam", href: "/admin/exams/create" },
-      { title: "Exam List", href: "/admin/exams/list" },
-      { title: "Exam Schedule", href: "/admin/exams/schedule" },
-      { title: "Marks Entry", href: "/admin/exams/marks" },
-      { title: "Results", href: "/admin/exams/results" },
-      { title: "Admit Cards", href: "/admin/exams/admit-cards" },
-      { title: "Grade Settings", href: "/admin/exams/grades" },
-      { title: "Exam Reports", href: "/admin/exams/reports" },
-      { title: "Exam Settings", href: "/admin/exams/settings" },
-    ],
-  },
+ 
+{
+  title: "Examinations",
+  icon: HiOutlineAcademicCap,
+  children: [
+    { title: "Exam Dashboard", href: "/admin/exams" },
+    { title: "Create Exam", href: "/admin/exams/create" },
+    { title: "Exam List", href: "/admin/exams/list" },
+    { title: "Exam Schedule", href: "/admin/exams/schedule" },
+    { title: "Marks Entry", href: "/admin/exams/marks" },
+    { title: "Results", href: "/admin/exams/results" },
+    { title: "Marksheets", href: "/admin/exams/marksheets" },
+    { title: "Marksheet Templates", href: "/admin/exams/marksheet-templates" },
+    { title: "Admit Cards", href: "/admin/exams/admit-cards" },
+    { title: "Admit Card Templates", href: "/admin/exams/admit-card-templates" },
+    { title: "Grade Settings", href: "/admin/exams/grades" },
+    { title: "Grade System", href: "/admin/exams/gradin" },
+    { title: "Exam Reports", href: "/admin/exams/reports" },
+    { title: "Exam Settings", href: "/admin/exams/settings" },
+  ],
+},
+
   {
     title: "Communication", icon: HiOutlineBell,
     children: [
