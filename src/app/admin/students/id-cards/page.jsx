@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   Search,
   Printer,
@@ -9,10 +11,13 @@ import {
   Square,
   CreditCard,
   RefreshCw,
+  GraduationCap,
 } from "lucide-react";
 
+import logo from "@/images/logo.png";
+
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "https://schoolnb.onrender.com"
+  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com"
 ).replace(/\/+$/, "");
 
 const API_ROOT = API_BASE.endsWith("/api")
@@ -20,9 +25,10 @@ const API_ROOT = API_BASE.endsWith("/api")
   : `${API_BASE}/api`;
 
 const SCHOOL = {
-  name: "ADARSHA MARKAZ ACADEMY",
-  address: "Laharighat, Morigaon, Assam - 782127",
-  established: "Estd. 2014",
+  name: "ADARSHA MARKAZ ACADEMY, LAHARIGHAT",
+  address: "Near Laharighat Model Hospital, Morigaon, Assam - 782127",
+  phone: "9957083223",
+  established: "ESTD. 2014",
   affiliation: "Affiliated to Markazul Ma'arif, Hojai",
 };
 
@@ -55,7 +61,7 @@ export default function StudentIDCardsPage() {
         : data.students || data.data?.students || data.data || [];
 
       if (!Array.isArray(list)) {
-        throw new Error("Students API ka response format sahi nahi hai.");
+        throw new Error("Students API response format sahi nahi hai.");
       }
 
       setStudents(list);
@@ -71,11 +77,14 @@ export default function StudentIDCardsPage() {
   }, []);
 
   const classes = useMemo(
-    () => [
-      ...new Set(
-        students.map((s) => s.className).filter(Boolean)
+    () =>
+      [
+        ...new Set(
+          students.map((s) => s.className).filter(Boolean)
+        ),
+      ].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
       ),
-    ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
     [students]
   );
 
@@ -108,6 +117,10 @@ export default function StudentIDCardsPage() {
     });
   }, [students, search, classFilter, sessionFilter]);
 
+  const selectedStudents = students.filter((student) =>
+    selected.includes(student._id)
+  );
+
   const toggleStudent = (id) => {
     setSelected((current) =>
       current.includes(id)
@@ -129,10 +142,6 @@ export default function StudentIDCardsPage() {
     );
   };
 
-  const selectedStudents = students.filter((student) =>
-    selected.includes(student._id)
-  );
-
   const printCards = () => {
     if (!selectedStudents.length) {
       setError("Print karne ke liye kam se kam ek student select karein.");
@@ -141,6 +150,12 @@ export default function StudentIDCardsPage() {
 
     setError("");
     window.print();
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setClassFilter("All");
+    setSessionFilter("All");
   };
 
   return (
@@ -152,19 +167,22 @@ export default function StudentIDCardsPage() {
         }
 
         @media print {
+          html,
           body {
-            background: white !important;
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 0 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
 
           body * {
-            visibility: hidden;
+            visibility: hidden !important;
           }
 
           #student-id-print,
           #student-id-print * {
-            visibility: visible;
+            visibility: visible !important;
           }
 
           #student-id-print {
@@ -172,8 +190,8 @@ export default function StudentIDCardsPage() {
             left: 0 !important;
             top: 0 !important;
             width: 100% !important;
-            padding: 0 !important;
             margin: 0 !important;
+            padding: 0 !important;
             background: white !important;
           }
 
@@ -188,31 +206,43 @@ export default function StudentIDCardsPage() {
           }
 
           .student-id-card {
+            width: 100% !important;
+            max-width: none !important;
+            min-height: 75mm !important;
+            margin: 0 !important;
+            box-shadow: none !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
-            box-shadow: none !important;
+          }
+
+          .student-id-card img {
+            print-color-adjust: exact !important;
+            -webkit-print-color-adjust: exact !important;
           }
         }
       `}</style>
 
+      {/* PAGE HEADER */}
       <section className="no-print mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">
             Student Management
           </p>
+
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
             Student ID Cards
           </h1>
+
           <p className="mt-1 text-sm text-slate-500">
-            Students select karein aur unke ID cards print karein.
+            Select students and generate professional school identity cards.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={loadStudents}
             disabled={loading}
-            className="flex items-center justify-center gap-2 border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
           >
             <RefreshCw size={16} />
             Refresh
@@ -221,7 +251,7 @@ export default function StudentIDCardsPage() {
           <button
             onClick={printCards}
             disabled={!selectedStudents.length}
-            className="flex items-center justify-center gap-2 bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Printer size={17} />
             Print ({selectedStudents.length})
@@ -229,17 +259,20 @@ export default function StudentIDCardsPage() {
         </div>
       </section>
 
+      {/* STATISTICS */}
       <section className="no-print mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           icon={<Users size={20} />}
           label="Total Students"
           value={students.length}
         />
+
         <StatCard
           icon={<CreditCard size={20} />}
           label="Filtered Students"
           value={filteredStudents.length}
         />
+
         <StatCard
           icon={<CheckSquare size={20} />}
           label="Selected for Print"
@@ -247,25 +280,41 @@ export default function StudentIDCardsPage() {
         />
       </section>
 
-      <section className="no-print mb-5 border border-slate-200 bg-white p-4">
+      {/* FILTERS */}
+      <section className="no-print mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-bold text-slate-800">
+            Search & Filter Students
+          </h2>
+
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="text-xs font-semibold text-emerald-800 hover:underline"
+          >
+            Clear Filters
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
+
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Name, admission no., roll no. search..."
-              className="w-full border border-slate-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-emerald-700"
+              className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-emerald-700"
             />
           </div>
 
           <select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
           >
             <option value="All">All Classes</option>
             {classes.map((name) => (
@@ -278,7 +327,7 @@ export default function StudentIDCardsPage() {
           <select
             value={sessionFilter}
             onChange={(e) => setSessionFilter(e.target.value)}
-            className="border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
           >
             <option value="All">All Sessions</option>
             {sessions.map((session) => (
@@ -310,27 +359,38 @@ export default function StudentIDCardsPage() {
             onClick={() => setSelected([])}
             className="text-sm font-semibold text-slate-500 hover:text-slate-900"
           >
-            Clear selection
+            Clear Selection
           </button>
         </div>
       </section>
 
+      {/* ERROR */}
       {error && (
-        <div className="no-print mb-4 border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="no-print mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}
         </div>
       )}
 
+      {/* STUDENT LIST */}
       {loading ? (
-        <div className="no-print border border-slate-200 bg-white p-10 text-center text-slate-500">
+        <div className="no-print rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500">
           Students load ho rahe hain...
         </div>
       ) : filteredStudents.length === 0 ? (
-        <div className="no-print border border-slate-200 bg-white p-10 text-center text-slate-500">
-          Koi student nahi mila.
+        <div className="no-print rounded-xl border border-slate-200 bg-white p-10 text-center">
+          <GraduationCap
+            size={42}
+            className="mx-auto mb-3 text-slate-300"
+          />
+          <h3 className="font-bold text-slate-700">
+            No Students Found
+          </h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Search ya filter change karke dobara try karein.
+          </p>
         </div>
       ) : (
-        <section className="no-print overflow-hidden border border-slate-200 bg-white">
+        <section className="no-print overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="bg-slate-100 text-xs uppercase tracking-wide text-slate-600">
@@ -343,6 +403,7 @@ export default function StudentIDCardsPage() {
                   <th className="px-4 py-3">Session</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-slate-100">
                 {filteredStudents.map((student) => {
                   const isSelected = selected.includes(student._id);
@@ -350,7 +411,11 @@ export default function StudentIDCardsPage() {
                   return (
                     <tr
                       key={student._id}
-                      className={isSelected ? "bg-emerald-50/60" : "hover:bg-slate-50"}
+                      className={
+                        isSelected
+                          ? "bg-emerald-50/60"
+                          : "hover:bg-slate-50"
+                      }
                     >
                       <td className="px-4 py-3">
                         <input
@@ -361,15 +426,26 @@ export default function StudentIDCardsPage() {
                           className="h-4 w-4 accent-emerald-800"
                         />
                       </td>
+
                       <td className="px-4 py-3 font-semibold">
                         {student.firstName} {student.lastName || ""}
                       </td>
-                      <td className="px-4 py-3">{student.admissionNo || "-"}</td>
+
+                      <td className="px-4 py-3">
+                        {student.admissionNo || "-"}
+                      </td>
+
                       <td className="px-4 py-3">
                         {student.className || "-"} / {student.section || "-"}
                       </td>
-                      <td className="px-4 py-3">{student.rollNo ?? "-"}</td>
-                      <td className="px-4 py-3">{student.session || "-"}</td>
+
+                      <td className="px-4 py-3">
+                        {student.rollNo ?? "-"}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        {student.session || "-"}
+                      </td>
                     </tr>
                   );
                 })}
@@ -379,68 +455,142 @@ export default function StudentIDCardsPage() {
         </section>
       )}
 
+      {/* PRINTABLE ID CARDS */}
       <section id="student-id-print" className="mt-6">
         <div className="id-card-grid grid grid-cols-1 gap-5 sm:grid-cols-2">
           {selectedStudents.map((student) => (
             <article
               key={student._id}
-              className="student-id-card relative mx-auto w-full max-w-[360px] overflow-hidden border-2 border-emerald-900 bg-white shadow-md"
+              className="student-id-card relative mx-auto w-full max-w-[390px] overflow-hidden rounded-lg border-2 border-slate-800 bg-white shadow-md"
             >
-              <header className="bg-emerald-950 px-3 py-3 text-center text-white">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">
-                  {SCHOOL.established}
-                </p>
-                <h2 className="mt-1 text-sm font-extrabold leading-tight">
-                  {SCHOOL.name}
-                </h2>
-                <p className="mt-1 text-[9px]">{SCHOOL.address}</p>
-                <p className="mt-1 text-[9px] text-amber-200">
-                  {SCHOOL.affiliation}
+              {/* SCHOOL HEADER */}
+              <header className="border-b-2 border-slate-800 bg-white px-2 py-3">
+                <div className="grid grid-cols-[48px_1fr_48px] items-center gap-2">
+                  <div className="flex items-center justify-center">
+                    <Image
+                      src={logo}
+                      alt="School Logo"
+                      width={70}
+                      height={70}
+                      className="h-11 w-11 object-contain"
+                    />
+                  </div>
+
+                  <div className="text-center">
+                    <p className="text-[8px] font-bold tracking-wider text-slate-600">
+                      {SCHOOL.established}
+                    </p>
+
+                    <h2 className="mt-1 text-[11px] font-extrabold leading-tight text-slate-900">
+                      {SCHOOL.name}
+                    </h2>
+
+                    <p className="mt-1 text-[7px] leading-tight text-slate-700">
+                      {SCHOOL.address}
+                    </p>
+
+                    <p className="text-[7px] font-semibold text-slate-700">
+                      Phone: {SCHOOL.phone}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-center">
+                    <Image
+                      src={logo}
+                      alt="School Logo"
+                      width={70}
+                      height={70}
+                      className="h-11 w-11 object-contain"
+                    />
+                  </div>
+                </div>
+
+                <p className="mt-2 border-t border-slate-700 pt-1 text-center text-[10px] font-extrabold tracking-[0.2em] text-slate-900">
+                  STUDENT IDENTITY CARD
                 </p>
               </header>
 
-              <div className="border-b-2 border-amber-500 bg-amber-50 py-1 text-center text-[10px] font-extrabold uppercase tracking-[0.22em] text-emerald-950">
-                Student Identity Card
-              </div>
+              {/* CARD BODY */}
+              <div className="bg-white p-3">
+                <div className="flex gap-3">
+                  <div className="flex h-[112px] w-[88px] shrink-0 items-center justify-center overflow-hidden border border-slate-400 bg-slate-100">
+                    {student.photo ? (
+                      <img
+                        src={student.photo}
+                        alt={`${student.firstName || "Student"} photo`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="px-1 text-center text-[9px] font-semibold text-slate-400">
+                        STUDENT PHOTO
+                      </div>
+                    )}
+                  </div>
 
-              <div className="flex gap-3 p-3">
-                <div className="flex h-[100px] w-[78px] shrink-0 items-center justify-center overflow-hidden border border-slate-300 bg-slate-100 text-center text-[10px] text-slate-500">
-                  {student.photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={student.photo}
-                      alt={`${student.firstName || "Student"} photo`}
-                      className="h-full w-full object-cover"
+                  <div className="min-w-0 flex-1 space-y-2 text-[9px] leading-tight">
+                    <InfoRow
+                      label="Name"
+                      value={`${student.firstName || ""} ${student.lastName || ""}`.trim()}
                     />
-                  ) : (
-                    "Student Photo"
-                  )}
+
+                    <InfoRow
+                      label="Admission No."
+                      value={student.admissionNo}
+                    />
+
+                    <InfoRow
+                      label="Class"
+                      value={student.className}
+                    />
+
+                    <InfoRow
+                      label="Section"
+                      value={student.section}
+                    />
+
+                    <InfoRow
+                      label="Roll No."
+                      value={student.rollNo}
+                    />
+
+                    <InfoRow
+                      label="Session"
+                      value={student.session}
+                    />
+
+                    <InfoRow
+                      label="Father"
+                      value={student.fatherName}
+                    />
+
+                    <InfoRow
+                      label="Phone"
+                      value={student.phone}
+                    />
+                  </div>
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-1.5 text-[10px] leading-snug">
-                  <InfoRow
-                    label="Name"
-                    value={`${student.firstName || ""} ${student.lastName || ""}`.trim()}
-                  />
-                  <InfoRow label="Admission No." value={student.admissionNo} />
-                  <InfoRow label="Class" value={student.className} />
-                  <InfoRow label="Section" value={student.section} />
-                  <InfoRow label="Roll No." value={student.rollNo} />
-                  <InfoRow label="Session" value={student.session} />
-                  <InfoRow label="Father" value={student.fatherName} />
-                  <InfoRow label="Phone" value={student.phone} />
+                {/* FOOTER */}
+                <div className="mt-3 flex items-end justify-between border-t border-dashed border-slate-400 pt-3">
+                  <div className="text-[8px] leading-relaxed text-slate-600">
+                    <p className="font-bold text-slate-800">
+                      SCHOOL IDENTITY CARD
+                    </p>
+                    <p>If found, please return to school.</p>
+                    <p>{SCHOOL.address}</p>
+                  </div>
+
+                  <div className="min-w-[95px] text-center">
+                    <div className="mb-1 border-t border-slate-700" />
+                    <p className="text-[8px] font-bold text-slate-800">
+                      Principal's Signature
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <footer className="flex items-end justify-between border-t border-dashed border-slate-300 px-3 py-2">
-                <div className="text-[9px] text-slate-500">
-                  <p>Keep this card with you.</p>
-                  <p>Return if found.</p>
-                </div>
-                <div className="border-t border-slate-500 px-2 pt-1 text-center text-[9px] font-semibold">
-                  Principal&apos;s Signature
-                </div>
-              </footer>
+              {/* BOTTOM STRIPE */}
+              <div className="h-1.5 bg-emerald-900" />
             </article>
           ))}
         </div>
@@ -451,10 +601,11 @@ export default function StudentIDCardsPage() {
 
 function StatCard({ icon, label, value }) {
   return (
-    <div className="flex items-center gap-3 border border-slate-200 bg-white p-4">
-      <div className="flex h-10 w-10 items-center justify-center bg-emerald-50 text-emerald-800">
+    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-800">
         {icon}
       </div>
+
       <div>
         <p className="text-xs font-medium text-slate-500">{label}</p>
         <p className="text-xl font-extrabold">{value}</p>
@@ -466,11 +617,14 @@ function StatCard({ icon, label, value }) {
 function InfoRow({ label, value }) {
   return (
     <p className="flex gap-1">
-      <span className="w-[76px] shrink-0 font-bold text-slate-700">
-        {label}
+      <span className="w-[76px] shrink-0 font-bold text-slate-800">
+        {label}:
       </span>
-      <span className="min-w-0 break-words text-slate-600">
-        {value === undefined || value === null || value === "" ? "-" : value}
+
+      <span className="min-w-0 break-words text-slate-700">
+        {value === undefined || value === null || value === ""
+          ? "-"
+          : value}
       </span>
     </p>
   );
