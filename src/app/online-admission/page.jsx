@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Home,
   CalendarDays,
+  RefreshCw,
 } from "lucide-react";
 
 const API_BASE = (() => {
@@ -48,13 +49,22 @@ const initialForm = {
   address: {
     fullAddress: "",
     city: "",
-    state: "",
+    state: "Assam",
     pinCode: "",
   },
 };
 
 const inputClass =
   "w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100";
+
+function getTodayLocal() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
 
 function FormField({ label, required, children }) {
   return (
@@ -94,7 +104,13 @@ function Section({ title, description, icon: Icon, children }) {
 }
 
 async function readResponse(response) {
-  const data = await response.json().catch(() => ({}));
+  const data = await response.json().catch(() => null);
+
+  if (!data || typeof data !== "object") {
+    throw new Error(
+      "Server se valid response nahi mila. Please kuch der baad try karein."
+    );
+  }
 
   if (
     !response.ok ||
@@ -121,13 +137,29 @@ function splitFullName(fullName) {
   };
 }
 
+function formatDate(date) {
+  if (!date) return "";
+
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return parsed.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export default function OnlineAdmissionPage() {
   const router = useRouter();
 
   const [form, setForm] = useState(initialForm);
+
   const [settings, setSettings] = useState(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState("");
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
@@ -138,45 +170,57 @@ export default function OnlineAdmissionPage() {
     let active = true;
 
     async function loadSettings() {
+      setSettingsLoading(true);
+      setSettingsError("");
+
       try {
         const response = await fetch(
           `${API_BASE}/online-admission/public/settings`,
-          { cache: "no-store" }
+          {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
+          }
         );
 
         const data = await readResponse(response);
 
-        const value = data.settings ?? null;
+        // Supports both { settings: {...} } and direct settings responses.
+        const value = data.settings ?? data;
 
         if (!active) return;
 
-        if (data.admissionOpen !== true || !value) {
-          setSettings({
-            admissionOpen: false,
-            academicSession: value?.academicSession || "",
-            allowedClasses: value?.allowedClasses || [],
-            instructions: value?.instructions || "",
-            startDate: value?.startDate || null,
-            endDate: value?.endDate || null,
-          });
-          return;
-        }
+        const allowedClasses = Array.isArray(value.allowedClasses)
+          ? value.allowedClasses
+          : [];
 
-        setSettings({
-          ...value,
-          admissionOpen: true,
-          allowedClasses: Array.isArray(value.allowedClasses)
-            ? value.allowedClasses
-            : [],
-        });
+        const admissionOpen =
+          data.admissionOpen === true &&
+          Boolean(value);
+
+        const updatedSettings = {
+          admissionOpen,
+          academicSession: value.academicSession || "",
+          allowedClasses,
+          instructions: value.instructions || "",
+          startDate: value.startDate || null,
+          endDate: value.endDate || null,
+        };
+
+        setSettings(updatedSettings);
 
         setForm((current) => ({
           ...current,
           admission: {
             ...current.admission,
-            academicSession:
-              value.academicSession ||
-              current.admission.academicSession,
+            academicSession: updatedSettings.academicSession,
+            className: allowedClasses.includes(
+              current.admission.className
+            )
+              ? current.admission.className
+              : "",
           },
         }));
       } catch (err) {
@@ -186,14 +230,11 @@ export default function OnlineAdmissionPage() {
           err.message || "Admission details load nahi ho sakin."
         );
 
-        setSettings({
-          admissionOpen: false,
-          allowedClasses: [],
-          academicSession: "",
-          instructions: "",
-        });
+        setSettings(null);
       } finally {
-        if (active) setSettingsLoading(false);
+        if (active) {
+          setSettingsLoading(false);
+        }
       }
     }
 
@@ -204,7 +245,7 @@ export default function OnlineAdmissionPage() {
     };
   }, []);
 
-  // Redirect after successful submission.
+  // Redirect after successful application submission.
   useEffect(() => {
     if (!result) return;
 
@@ -238,6 +279,77 @@ export default function OnlineAdmissionPage() {
     router.replace("/");
   }
 
+  function validateForm() {
+    const fullName = form.student.fullName.trim();
+    const nameParts = splitFullName(fullName);
+
+    if (!nameParts.firstName) {
+      return "Please enter the student's full name.";
+    }
+
+    if (fullName.length < 2) {
+      return "Please enter a valid student name.";
+    }
+
+    if (!form.student.dateOfBirth || !form.student.gender) {
+      return "Please complete all required student details.";
+    }
+
+    if (form.student.dateOfBirth > getTodayLocal()) {
+      return "Date of birth cannot be in the future.";
+    }
+
+    if (!form.admission.className) {
+      return "Please select the class for admission.";
+    }
+
+    if (!form.parents.fatherName.trim()) {
+      return "Please enter the father's name.";
+    }
+
+    if (!form.parents.motherName.trim()) {
+      return "Please enter the mother's name.";
+    }
+
+    if (!/^[6-9]\d{9}$/.test(form.parents.mobile)) {
+      return "Please enter a valid 10-digit Indian mobile number.";
+    }
+
+    const email = form.parents.email.trim();
+
+    if (
+      email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
+      return "Please enter a valid email address.";
+    }
+
+    if (!form.address.fullAddress.trim()) {
+      return "Please enter the full residential address.";
+    }
+
+    if (!form.address.city.trim()) {
+      return "Please enter the city or town.";
+    }
+
+    if (!form.address.state.trim()) {
+      return "Please enter the state.";
+    }
+
+    if (!/^\d{6}$/.test(form.address.pinCode)) {
+      return "Please enter a valid 6-digit PIN code.";
+    }
+
+    if (
+      !settings?.admissionOpen ||
+      !settings.allowedClasses?.includes(form.admission.className)
+    ) {
+      return "Admission is closed or the selected class is unavailable. Please refresh the page.";
+    }
+
+    return "";
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -246,90 +358,29 @@ export default function OnlineAdmissionPage() {
     setError("");
     setResult(null);
 
-    const fullName = form.student.fullName.trim();
-    const nameParts = splitFullName(fullName);
+    const validationError = validateForm();
 
-    if (!nameParts.firstName) {
-      setError("Please enter the student's full name.");
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
-    if (!form.student.dateOfBirth || !form.student.gender) {
-      setError("Please complete all required student details.");
-      return;
-    }
-
-    const dob = new Date(
-      `${form.student.dateOfBirth}T00:00:00`
-    );
-
-    if (
-      Number.isNaN(dob.getTime()) ||
-      dob > new Date()
-    ) {
-      setError("Please enter a valid date of birth.");
-      return;
-    }
-
-    if (!form.admission.className) {
-      setError("Please select the class for admission.");
-      return;
-    }
-
-    if (!form.parents.fatherName.trim()) {
-      setError("Please enter the father's name.");
-      return;
-    }
-
-    if (!form.parents.motherName.trim()) {
-      setError("Please enter the mother's name.");
-      return;
-    }
-
-    if (!/^[6-9]\d{9}$/.test(form.parents.mobile)) {
-      setError("Please enter a valid 10-digit Indian mobile number.");
-      return;
-    }
-
-    if (
-      form.parents.email.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.parents.email.trim())
-    ) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-
-    if (
-      !form.address.fullAddress.trim() ||
-      !form.address.city.trim() ||
-      !form.address.state.trim() ||
-      !/^\d{6}$/.test(form.address.pinCode)
-    ) {
-      setError("Please enter a valid address and 6-digit PIN code.");
-      return;
-    }
-
-    if (
-      !settings?.admissionOpen ||
-      !settings.allowedClasses?.includes(form.admission.className)
-    ) {
-      setError(
-        "Admission is closed or the selected class is unavailable. Please refresh the page."
-      );
-      return;
-    }
+    const nameParts = splitFullName(form.student.fullName);
 
     const payload = {
       student: {
         ...nameParts,
         dateOfBirth: form.student.dateOfBirth,
         gender: form.student.gender,
-        nationality: form.student.nationality || "Indian",
+        nationality: form.student.nationality.trim() || "Indian",
       },
+
       admission: {
         classApplyingFor: form.admission.className,
+        // Backend calculates and saves the authoritative session.
         academicSession: form.admission.academicSession,
       },
+
       parents: {
         fatherName: form.parents.fatherName.trim(),
         motherName: form.parents.motherName.trim(),
@@ -337,6 +388,7 @@ export default function OnlineAdmissionPage() {
         email: form.parents.email.trim(),
         guardianName: form.parents.guardianName.trim(),
       },
+
       address: {
         addressLine: form.address.fullAddress.trim(),
         city: form.address.city.trim(),
@@ -354,6 +406,7 @@ export default function OnlineAdmissionPage() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Accept: "application/json",
           },
           body: JSON.stringify(payload),
         }
@@ -364,19 +417,11 @@ export default function OnlineAdmissionPage() {
 
       if (!application.applicationNumber) {
         throw new Error(
-          "Application response mein application number nahi mila. Backend response check karein."
+          "Application number response mein nahi mila. Please school administration se contact karein."
         );
       }
 
       setResult(application);
-
-      setForm({
-        ...initialForm,
-        admission: {
-          ...initialForm.admission,
-          academicSession: settings?.academicSession || "",
-        },
-      });
     } catch (err) {
       setError(
         err.message ||
@@ -388,28 +433,7 @@ export default function OnlineAdmissionPage() {
   }
 
   const allowedClasses = settings?.allowedClasses || [];
-
-  const now = new Date();
-
-  const startDate = settings?.startDate
-    ? new Date(settings.startDate)
-    : null;
-
-  const endDate = settings?.endDate
-    ? new Date(settings.endDate)
-    : null;
-
-  if (endDate && !Number.isNaN(endDate.getTime())) {
-    endDate.setHours(23, 59, 59, 999);
-  }
-
-  const datesValid =
-    (!startDate ||
-      (!Number.isNaN(startDate.getTime()) && startDate <= now)) &&
-    (!endDate ||
-      (!Number.isNaN(endDate.getTime()) && endDate >= now));
-
-  const isOpen = settings?.admissionOpen === true && datesValid;
+  const isOpen = settings?.admissionOpen === true;
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-slate-50">
@@ -426,7 +450,7 @@ export default function OnlineAdmissionPage() {
 
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200 sm:text-xs">
-                School Admission Portal
+                Adarsha Markaz Academy
               </p>
 
               <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
@@ -454,23 +478,25 @@ export default function OnlineAdmissionPage() {
       </header>
 
       <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-10">
-
         {/* Loading */}
         {settingsLoading ? (
           <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <LoaderCircle className="animate-spin text-blue-700" size={36} />
+            <LoaderCircle
+              className="animate-spin text-blue-700"
+              size={36}
+            />
+
             <div>
               <h2 className="font-bold text-slate-800">
                 Loading Admission Details
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
                 Please wait while we prepare the application form.
               </p>
             </div>
           </div>
-
         ) : result ? (
-
           /* Success Screen */
           <div className="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-xl shadow-emerald-900/5">
             <div className="bg-gradient-to-br from-emerald-600 to-green-700 px-5 py-10 text-center text-white sm:px-10 sm:py-14">
@@ -505,9 +531,21 @@ export default function OnlineAdmissionPage() {
                     </span>
                   )}
 
-                  {result.admission?.classApplyingFor && (
+                  {(result.admission?.classApplyingFor ||
+                    result.admission?.className) && (
                     <span className="rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-800">
-                      Class: {result.admission.classApplyingFor}
+                      Class:{" "}
+                      {result.admission.classApplyingFor ||
+                        result.admission.className}
+                    </span>
+                  )}
+
+                  {(result.academicSession ||
+                    result.admission?.academicSession) && (
+                    <span className="rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-800">
+                      Session:{" "}
+                      {result.academicSession ||
+                        result.admission.academicSession}
                     </span>
                   )}
                 </div>
@@ -520,12 +558,16 @@ export default function OnlineAdmissionPage() {
 
               <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-4">
                 <div className="flex items-start gap-3">
-                  <FileText className="mt-0.5 shrink-0 text-blue-700" size={20} />
+                  <FileText
+                    className="mt-0.5 shrink-0 text-blue-700"
+                    size={20}
+                  />
 
                   <div>
                     <h3 className="text-sm font-bold text-blue-950">
                       What happens next?
                     </h3>
+
                     <p className="mt-1 text-xs leading-6 text-blue-800 sm:text-sm">
                       Your application will be reviewed by the school
                       administration. Please keep your application number
@@ -554,12 +596,13 @@ export default function OnlineAdmissionPage() {
               </p>
             </div>
           </div>
-
         ) : settingsError ? (
-
           /* Settings Error */
           <div className="rounded-2xl border border-red-200 bg-white p-7 text-center shadow-sm sm:p-10">
-            <AlertCircle className="mx-auto mb-4 text-red-600" size={44} />
+            <AlertCircle
+              className="mx-auto mb-4 text-red-600"
+              size={44}
+            />
 
             <h2 className="text-xl font-bold text-slate-900">
               Unable to Load Admission Details
@@ -572,14 +615,13 @@ export default function OnlineAdmissionPage() {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-6 rounded-xl bg-blue-700 px-6 py-3 text-sm font-bold text-white hover:bg-blue-800"
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
             >
+              <RefreshCw size={16} />
               Try Again
             </button>
           </div>
-
         ) : !isOpen ? (
-
           /* Admission Closed */
           <div className="rounded-2xl border border-amber-200 bg-white p-7 text-center shadow-sm sm:p-10">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
@@ -595,17 +637,40 @@ export default function OnlineAdmissionPage() {
               the school administration for further information.
             </p>
 
+            {settings?.academicSession && (
+              <p className="mt-4 text-sm font-semibold text-slate-700">
+                Academic Session: {settings.academicSession}
+              </p>
+            )}
+
+            {(settings?.startDate || settings?.endDate) && (
+              <div className="mx-auto mt-4 max-w-md rounded-xl border border-amber-100 bg-amber-50 p-4 text-left text-sm text-amber-900">
+                {settings.startDate && (
+                  <p>
+                    <strong>Admission Start:</strong>{" "}
+                    {formatDate(settings.startDate)}
+                  </p>
+                )}
+
+                {settings.endDate && (
+                  <p className="mt-1">
+                    <strong>Admission End:</strong>{" "}
+                    {formatDate(settings.endDate)}
+                  </p>
+                )}
+              </div>
+            )}
+
             {settings?.instructions && (
-              <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">
                 {settings.instructions}
               </p>
             )}
           </div>
-
         ) : (
-
           /* Admission Form */
           <>
+            {/* Information Notice */}
             <div className="mb-6 rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:p-5">
               <div className="flex items-start gap-3">
                 <div className="shrink-0 rounded-xl bg-blue-100 p-2 text-blue-700">
@@ -629,7 +694,7 @@ export default function OnlineAdmissionPage() {
                     </p>
                   )}
 
-                  <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-900">
+                  <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-900">
                     <CalendarDays size={15} />
                     Academic Session:{" "}
                     {settings?.academicSession || "Not specified"}
@@ -638,18 +703,21 @@ export default function OnlineAdmissionPage() {
               </div>
             </div>
 
+            {/* Form Error */}
             {error && (
               <div
                 role="alert"
                 className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
               >
-                <AlertCircle className="mt-0.5 shrink-0" size={19} />
+                <AlertCircle
+                  className="mt-0.5 shrink-0"
+                  size={19}
+                />
                 <span className="leading-6">{error}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
-
               {/* Student Information */}
               <Section
                 title="Student Information"
@@ -663,7 +731,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={100}
                     value={form.student.fullName}
                     onChange={(e) =>
-                      updateField("student", "fullName", e.target.value)
+                      updateField(
+                        "student",
+                        "fullName",
+                        e.target.value
+                      )
                     }
                     placeholder="Student's full name"
                     className={inputClass}
@@ -674,10 +746,14 @@ export default function OnlineAdmissionPage() {
                   <input
                     required
                     type="date"
-                    max={new Date().toISOString().slice(0, 10)}
+                    max={getTodayLocal()}
                     value={form.student.dateOfBirth}
                     onChange={(e) =>
-                      updateField("student", "dateOfBirth", e.target.value)
+                      updateField(
+                        "student",
+                        "dateOfBirth",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   />
@@ -688,7 +764,11 @@ export default function OnlineAdmissionPage() {
                     required
                     value={form.student.gender}
                     onChange={(e) =>
-                      updateField("student", "gender", e.target.value)
+                      updateField(
+                        "student",
+                        "gender",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   >
@@ -705,7 +785,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={60}
                     value={form.student.nationality}
                     onChange={(e) =>
-                      updateField("student", "nationality", e.target.value)
+                      updateField(
+                        "student",
+                        "nationality",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   />
@@ -722,7 +806,8 @@ export default function OnlineAdmissionPage() {
                   <input
                     readOnly
                     value={form.admission.academicSession}
-                    className={`${inputClass} bg-slate-50`}
+                    placeholder="Loading session..."
+                    className={`${inputClass} bg-slate-50 font-semibold`}
                   />
                 </FormField>
 
@@ -731,7 +816,11 @@ export default function OnlineAdmissionPage() {
                     required
                     value={form.admission.className}
                     onChange={(e) =>
-                      updateField("admission", "className", e.target.value)
+                      updateField(
+                        "admission",
+                        "className",
+                        e.target.value
+                      )
                     }
                     className={inputClass}
                   >
@@ -758,7 +847,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={100}
                     value={form.parents.fatherName}
                     onChange={(e) =>
-                      updateField("parents", "fatherName", e.target.value)
+                      updateField(
+                        "parents",
+                        "fatherName",
+                        e.target.value
+                      )
                     }
                     placeholder="Father's full name"
                     className={inputClass}
@@ -771,7 +864,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={100}
                     value={form.parents.motherName}
                     onChange={(e) =>
-                      updateField("parents", "motherName", e.target.value)
+                      updateField(
+                        "parents",
+                        "motherName",
+                        e.target.value
+                      )
                     }
                     placeholder="Mother's full name"
                     className={inputClass}
@@ -806,7 +903,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={150}
                     value={form.parents.email}
                     onChange={(e) =>
-                      updateField("parents", "email", e.target.value)
+                      updateField(
+                        "parents",
+                        "email",
+                        e.target.value
+                      )
                     }
                     placeholder="parent@example.com"
                     className={inputClass}
@@ -818,7 +919,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={100}
                     value={form.parents.guardianName}
                     onChange={(e) =>
-                      updateField("parents", "guardianName", e.target.value)
+                      updateField(
+                        "parents",
+                        "guardianName",
+                        e.target.value
+                      )
                     }
                     placeholder="Guardian's name"
                     className={inputClass}
@@ -840,7 +945,11 @@ export default function OnlineAdmissionPage() {
                       maxLength={500}
                       value={form.address.fullAddress}
                       onChange={(e) =>
-                        updateField("address", "fullAddress", e.target.value)
+                        updateField(
+                          "address",
+                          "fullAddress",
+                          e.target.value
+                        )
                       }
                       placeholder="House number, street, locality..."
                       className={inputClass}
@@ -854,7 +963,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={100}
                     value={form.address.city}
                     onChange={(e) =>
-                      updateField("address", "city", e.target.value)
+                      updateField(
+                        "address",
+                        "city",
+                        e.target.value
+                      )
                     }
                     placeholder="Enter city or town"
                     className={inputClass}
@@ -867,7 +980,11 @@ export default function OnlineAdmissionPage() {
                     maxLength={100}
                     value={form.address.state}
                     onChange={(e) =>
-                      updateField("address", "state", e.target.value)
+                      updateField(
+                        "address",
+                        "state",
+                        e.target.value
+                      )
                     }
                     placeholder="Enter state"
                     className={inputClass}
@@ -894,11 +1011,14 @@ export default function OnlineAdmissionPage() {
                 </FormField>
               </Section>
 
-              {/* Submit */}
+              {/* Submit Section */}
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
                   <div className="flex items-start gap-3">
-                    <ShieldCheck className="mt-0.5 shrink-0 text-emerald-600" size={21} />
+                    <ShieldCheck
+                      className="mt-0.5 shrink-0 text-emerald-600"
+                      size={21}
+                    />
 
                     <p className="max-w-xl text-xs leading-6 text-slate-500">
                       Please check all information before submitting.
@@ -909,28 +1029,45 @@ export default function OnlineAdmissionPage() {
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || !isOpen}
                     className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-4 text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
                     {submitting ? (
-                      <LoaderCircle className="animate-spin" size={19} />
+                      <LoaderCircle
+                        className="animate-spin"
+                        size={19}
+                      />
                     ) : (
                       <Send size={18} />
                     )}
 
-                    {submitting ? "Submitting Application..." : "Submit Application"}
+                    {submitting
+                      ? "Submitting Application..."
+                      : "Submit Application"}
                   </button>
                 </div>
+
+                <p className="mt-4 text-center text-[11px] leading-5 text-slate-400">
+                  By submitting this form, you confirm that the
+                  information provided is correct to the best of your
+                  knowledge.
+                </p>
               </div>
             </form>
           </>
         )}
       </div>
 
+      {/* Footer */}
       <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center">
         <p className="text-xs font-semibold text-slate-600">
+          Adarsha Markaz Academy
+        </p>
+
+        <p className="mt-1 text-xs text-slate-400">
           Online Admission Portal
         </p>
+
         <p className="mt-1 text-xs text-slate-400">
           Please contact the school administration for assistance.
         </p>
