@@ -448,7 +448,7 @@ export default function OnlineAdmissionPage() {
       {/* School Logo */}
       <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white p-1.5 shadow-lg sm:h-20 sm:w-20">
         <img
-          src="/logo.png"
+          src={logo}
           alt="Adarsha Markaz Academy Logo"
           className="h-full w-full object-contain"
         />
