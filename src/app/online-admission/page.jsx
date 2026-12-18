@@ -438,44 +438,50 @@ export default function OnlineAdmissionPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-slate-50">
       {/* Header */}
-      <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-blue-900 text-white">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
+     <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-blue-900 text-white">
+  <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-400/10 blur-3xl" />
+  <div className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
 
-        <div className="relative mx-auto w-full max-w-5xl px-4 py-9 sm:px-6 sm:py-14">
-          <div className="flex items-center gap-4 sm:gap-5">
-            <div className="shrink-0 rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4">
-              <GraduationCap size={34} className="sm:h-10 sm:w-10" />
-            </div>
+  <div className="relative mx-auto w-full max-w-5xl px-4 py-9 sm:px-6 sm:py-14">
+    <div className="flex items-center gap-4 sm:gap-5">
 
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200 sm:text-xs">
-                Adarsha Markaz Academy
-              </p>
+      {/* School Logo */}
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white p-1.5 shadow-lg sm:h-20 sm:w-20">
+        <img
+          src="/logo.png"
+          alt="Adarsha Markaz Academy Logo"
+          className="h-full w-full object-contain"
+        />
+      </div>
 
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
-                Online Admission Form
-              </h1>
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200 sm:text-xs">
+          Adarsha Markaz Academy
+        </p>
 
-              <p className="mt-2 text-xs leading-6 text-slate-300 sm:text-sm">
-                Apply for admission by completing the form below.
-              </p>
-            </div>
-          </div>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
+          Online Admission Form
+        </h1>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3 text-xs text-blue-100">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2">
-              <ShieldCheck size={15} />
-              Secure Application
-            </span>
+        <p className="mt-2 text-xs leading-6 text-slate-300 sm:text-sm">
+          Apply for admission by completing the form below.
+        </p>
+      </div>
+    </div>
 
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2">
-              <FileText size={15} />
-              Online Registration
-            </span>
-          </div>
-        </div>
-      </header>
+    <div className="mt-7 flex flex-wrap items-center gap-3 text-xs text-blue-100">
+      <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2">
+        <ShieldCheck size={15} />
+        Secure Application
+      </span>
+
+      <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2">
+        <FileText size={15} />
+        Online Registration
+      </span>
+    </div>
+  </div>
+</header>
 
       <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-10">
         {/* Loading */}
