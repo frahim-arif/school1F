@@ -678,7 +678,7 @@ export default function OnlineAdmissionPage() {
                 </div>
 
                 <div className="min-w-0">
-                  <h2 className="font-bold text-blue-950">
+                  {/* <h2 className="font-bold text-blue-950">
                     Before You Begin
                   </h2>
 
@@ -686,7 +686,7 @@ export default function OnlineAdmissionPage() {
                     Fields marked with * are required. Please provide
                     accurate student and parent information before
                     submitting your application.
-                  </p>
+                  </p> */}
 
                   {settings?.instructions && (
                     <p className="mt-2 text-xs leading-6 text-blue-900 sm:text-sm">
