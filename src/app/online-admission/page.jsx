@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   GraduationCap,
   User,
@@ -12,6 +13,10 @@ import {
   AlertCircle,
   LoaderCircle,
   FileText,
+  ArrowRight,
+  ShieldCheck,
+  Home,
+  CalendarDays,
 } from "lucide-react";
 
 const API_BASE = (() => {
@@ -49,13 +54,14 @@ const initialForm = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+  "w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100";
 
 function FormField({ label, required, children }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="mb-2 block text-sm font-semibold text-slate-700">
-        {label} {required && <span className="text-red-500">*</span>}
+        {label}
+        {required && <span className="ml-1 text-red-500">*</span>}
       </span>
       {children}
     </label>
@@ -64,18 +70,23 @@ function FormField({ label, required, children }) {
 
 function Section({ title, description, icon: Icon, children }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 sm:px-7">
-        <div className="rounded-lg bg-blue-50 p-2.5 text-blue-700">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-4 sm:px-6">
+        <div className="shrink-0 rounded-xl bg-blue-100 p-3 text-blue-700">
           <Icon size={21} />
         </div>
-        <div>
-          <h2 className="font-bold text-slate-900">{title}</h2>
-          <p className="mt-1 text-xs text-slate-500">{description}</p>
+
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+            {title}
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+            {description}
+          </p>
         </div>
       </div>
 
-      <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
+      <div className="grid min-w-0 grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-6">
         {children}
       </div>
     </section>
@@ -111,6 +122,8 @@ function splitFullName(fullName) {
 }
 
 export default function OnlineAdmissionPage() {
+  const router = useRouter();
+
   const [form, setForm] = useState(initialForm);
   const [settings, setSettings] = useState(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
@@ -118,7 +131,9 @@ export default function OnlineAdmissionPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const [countdown, setCountdown] = useState(5);
 
+  // Load admission settings from backend.
   useEffect(() => {
     let active = true;
 
@@ -131,13 +146,7 @@ export default function OnlineAdmissionPage() {
 
         const data = await readResponse(response);
 
-        // Backend response:
-        // { success: true, admissionOpen: true, settings: {...} }
-        const value =
-          data.settings ??
-          data._data?.settings ??
-          data.data?.settings ??
-          null;
+        const value = data.settings ?? null;
 
         if (!active) return;
 
@@ -195,6 +204,26 @@ export default function OnlineAdmissionPage() {
     };
   }, []);
 
+  // Redirect after successful submission.
+  useEffect(() => {
+    if (!result) return;
+
+    setCountdown(5);
+
+    const redirectTimer = setTimeout(() => {
+      router.replace("/");
+    }, 5000);
+
+    const countdownTimer = setInterval(() => {
+      setCountdown((current) => Math.max(0, current - 1));
+    }, 1000);
+
+    return () => {
+      clearTimeout(redirectTimer);
+      clearInterval(countdownTimer);
+    };
+  }, [result, router]);
+
   function updateField(section, field, value) {
     setForm((current) => ({
       ...current,
@@ -205,8 +234,15 @@ export default function OnlineAdmissionPage() {
     }));
   }
 
+  function goHome() {
+    router.replace("/");
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (submitting) return;
+
     setError("");
     setResult(null);
 
@@ -220,6 +256,18 @@ export default function OnlineAdmissionPage() {
 
     if (!form.student.dateOfBirth || !form.student.gender) {
       setError("Please complete all required student details.");
+      return;
+    }
+
+    const dob = new Date(
+      `${form.student.dateOfBirth}T00:00:00`
+    );
+
+    if (
+      Number.isNaN(dob.getTime()) ||
+      dob > new Date()
+    ) {
+      setError("Please enter a valid date of birth.");
       return;
     }
 
@@ -240,6 +288,14 @@ export default function OnlineAdmissionPage() {
 
     if (!/^[6-9]\d{9}$/.test(form.parents.mobile)) {
       setError("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    if (
+      form.parents.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.parents.email.trim())
+    ) {
+      setError("Please enter a valid email address.");
       return;
     }
 
@@ -323,7 +379,8 @@ export default function OnlineAdmissionPage() {
       });
     } catch (err) {
       setError(
-        err.message || "Application submit nahi ho saki. Please try again."
+        err.message ||
+          "Application submit nahi ho saki. Please try again."
       );
     } finally {
       setSubmitting(false);
@@ -342,7 +399,6 @@ export default function OnlineAdmissionPage() {
     ? new Date(settings.endDate)
     : null;
 
-  // End date ko poore din ke liye valid rakhein.
   if (endDate && !Number.isNaN(endDate.getTime())) {
     endDate.setHours(23, 59, 59, 999);
   }
@@ -354,96 +410,156 @@ export default function OnlineAdmissionPage() {
       (!Number.isNaN(endDate.getTime()) && endDate >= now));
 
   const isOpen = settings?.admissionOpen === true && datesValid;
-  
-console.log("Admission debug:", {
-  settings,
-  datesValid,
-  isOpen,
-});
+
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 text-white">
-        <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
-          <div className="flex items-center gap-4">
-            <div className="rounded-xl bg-white/10 p-3">
-              <GraduationCap size={34} />
+    <main className="min-h-screen overflow-x-hidden bg-slate-50">
+      {/* Header */}
+      <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-blue-900 text-white">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-blue-400/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
+
+        <div className="relative mx-auto w-full max-w-5xl px-4 py-9 sm:px-6 sm:py-14">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <div className="shrink-0 rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4">
+              <GraduationCap size={34} className="sm:h-10 sm:w-10" />
             </div>
 
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-200">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200 sm:text-xs">
                 School Admission Portal
               </p>
 
-              <h1 className="mt-2 text-2xl font-bold sm:text-4xl">
+              <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
                 Online Admission Form
               </h1>
 
-              <p className="mt-2 text-sm text-slate-300">
+              <p className="mt-2 text-xs leading-6 text-slate-300 sm:text-sm">
                 Apply for admission by completing the form below.
               </p>
             </div>
           </div>
+
+          <div className="mt-7 flex flex-wrap items-center gap-3 text-xs text-blue-100">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2">
+              <ShieldCheck size={15} />
+              Secure Application
+            </span>
+
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2">
+              <FileText size={15} />
+              Online Registration
+            </span>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-10">
+
+        {/* Loading */}
         {settingsLoading ? (
-          <div className="flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white p-10 text-slate-600">
-            <LoaderCircle className="animate-spin" size={22} />
-            Loading admission details...
+          <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <LoaderCircle className="animate-spin text-blue-700" size={36} />
+            <div>
+              <h2 className="font-bold text-slate-800">
+                Loading Admission Details
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Please wait while we prepare the application form.
+              </p>
+            </div>
           </div>
+
         ) : result ? (
-          <div className="rounded-xl border border-emerald-200 bg-white p-7 text-center shadow-sm sm:p-12">
-            <CheckCircle2
-              className="mx-auto mb-4 text-emerald-600"
-              size={58}
-            />
 
-            <h2 className="text-2xl font-bold text-slate-900">
-              Application Submitted!
-            </h2>
+          /* Success Screen */
+          <div className="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-xl shadow-emerald-900/5">
+            <div className="bg-gradient-to-br from-emerald-600 to-green-700 px-5 py-10 text-center text-white sm:px-10 sm:py-14">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/15 ring-8 ring-white/10">
+                <CheckCircle2 size={46} />
+              </div>
 
-            <p className="mt-3 text-slate-600">
-              Your admission application has been received.
-            </p>
+              <h2 className="mt-6 text-2xl font-extrabold sm:text-3xl">
+                Application Submitted Successfully!
+              </h2>
 
-            <div className="mx-auto mt-6 max-w-md rounded-lg bg-emerald-50 p-5">
-              <p className="text-sm text-emerald-700">
-                Your Application Number
+              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-emerald-50">
+                Thank you for applying. Your admission application has
+                been successfully received by the school administration.
               </p>
-
-              <p className="mt-2 break-all text-xl font-bold text-emerald-900">
-                {result.applicationNumber}
-              </p>
-
-              <p className="mt-2 text-xs text-emerald-700">
-                Please save this number for future reference.
-              </p>
-
-              {result.status && (
-                <p className="mt-2 text-sm font-semibold text-emerald-800">
-                  Status: {result.status}
-                </p>
-              )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setResult(null);
-                setError("");
-              }}
-              className="mt-7 rounded-md bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800"
-            >
-              Submit Another Application
-            </button>
+            <div className="p-5 sm:p-9">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center sm:p-7">
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  Your Application Number
+                </p>
+
+                <p className="mt-3 break-all text-xl font-extrabold text-emerald-950 sm:text-2xl">
+                  {result.applicationNumber}
+                </p>
+
+                <div className="mt-4 flex flex-wrap justify-center gap-3">
+                  {result.status && (
+                    <span className="rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-800">
+                      Status: {result.status}
+                    </span>
+                  )}
+
+                  {result.admission?.classApplyingFor && (
+                    <span className="rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-800">
+                      Class: {result.admission.classApplyingFor}
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-4 text-xs leading-5 text-emerald-800">
+                  Please save your application number. You may need it
+                  for future communication with the school.
+                </p>
+              </div>
+
+              <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-4">
+                <div className="flex items-start gap-3">
+                  <FileText className="mt-0.5 shrink-0 text-blue-700" size={20} />
+
+                  <div>
+                    <h3 className="text-sm font-bold text-blue-950">
+                      What happens next?
+                    </h3>
+                    <p className="mt-1 text-xs leading-6 text-blue-800 sm:text-sm">
+                      Your application will be reviewed by the school
+                      administration. Please keep your application number
+                      safe for future reference.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={goHome}
+                className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 active:scale-[0.99]"
+              >
+                <Home size={18} />
+                Go to Home Page
+                <ArrowRight size={18} />
+              </button>
+
+              <p className="mt-4 text-center text-xs text-slate-500">
+                Automatically redirecting to homepage in{" "}
+                <span className="font-bold text-blue-700">
+                  {countdown}
+                </span>{" "}
+                seconds...
+              </p>
+            </div>
           </div>
+
         ) : settingsError ? (
-          <div className="rounded-xl border border-red-200 bg-white p-8 text-center shadow-sm">
-            <AlertCircle
-              className="mx-auto mb-4 text-red-600"
-              size={42}
-            />
+
+          /* Settings Error */
+          <div className="rounded-2xl border border-red-200 bg-white p-7 text-center shadow-sm sm:p-10">
+            <AlertCircle className="mx-auto mb-4 text-red-600" size={44} />
 
             <h2 className="text-xl font-bold text-slate-900">
               Unable to Load Admission Details
@@ -456,19 +572,21 @@ console.log("Admission debug:", {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 rounded-md bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800"
+              className="mt-6 rounded-xl bg-blue-700 px-6 py-3 text-sm font-bold text-white hover:bg-blue-800"
             >
               Try Again
             </button>
           </div>
-        ) : !isOpen ? (
-          <div className="rounded-xl border border-amber-200 bg-white p-8 text-center shadow-sm">
-            <FileText
-              className="mx-auto mb-4 text-amber-600"
-              size={42}
-            />
 
-            <h2 className="text-xl font-bold text-slate-900">
+        ) : !isOpen ? (
+
+          /* Admission Closed */
+          <div className="rounded-2xl border border-amber-200 bg-white p-7 text-center shadow-sm sm:p-10">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+              <FileText size={34} />
+            </div>
+
+            <h2 className="mt-5 text-xl font-bold text-slate-900 sm:text-2xl">
               Online Admissions Are Currently Closed
             </h2>
 
@@ -478,42 +596,61 @@ console.log("Admission debug:", {
             </p>
 
             {settings?.instructions && (
-              <p className="mt-4 text-sm text-slate-700">
+              <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
                 {settings.instructions}
               </p>
             )}
           </div>
+
         ) : (
+
+          /* Admission Form */
           <>
-            <div className="mb-6 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
-              <p className="font-bold">Before you begin</p>
+            <div className="mb-6 rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 rounded-xl bg-blue-100 p-2 text-blue-700">
+                  <FileText size={21} />
+                </div>
 
-              <p className="mt-1">
-                Fields marked with * are required. Please provide correct
-                student and parent information.
-              </p>
+                <div className="min-w-0">
+                  <h2 className="font-bold text-blue-950">
+                    Before You Begin
+                  </h2>
 
-              {settings?.instructions && (
-                <p className="mt-2">{settings.instructions}</p>
-              )}
+                  <p className="mt-1 text-xs leading-6 text-blue-900 sm:text-sm">
+                    Fields marked with * are required. Please provide
+                    accurate student and parent information before
+                    submitting your application.
+                  </p>
 
-              <p className="mt-2 font-semibold">
-                Academic Session:{" "}
-                {settings?.academicSession || "Not specified"}
-              </p>
+                  {settings?.instructions && (
+                    <p className="mt-2 text-xs leading-6 text-blue-900 sm:text-sm">
+                      {settings.instructions}
+                    </p>
+                  )}
+
+                  <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-900">
+                    <CalendarDays size={15} />
+                    Academic Session:{" "}
+                    {settings?.academicSession || "Not specified"}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {error && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
               >
-                <AlertCircle className="mt-0.5 shrink-0" size={18} />
-                <span>{error}</span>
+                <AlertCircle className="mt-0.5 shrink-0" size={19} />
+                <span className="leading-6">{error}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+
+              {/* Student Information */}
               <Section
                 title="Student Information"
                 description="Enter the student's personal details."
@@ -523,6 +660,7 @@ console.log("Admission debug:", {
                   <input
                     required
                     autoComplete="name"
+                    maxLength={100}
                     value={form.student.fullName}
                     onChange={(e) =>
                       updateField("student", "fullName", e.target.value)
@@ -564,6 +702,7 @@ console.log("Admission debug:", {
                 <FormField label="Nationality" required>
                   <input
                     required
+                    maxLength={60}
                     value={form.student.nationality}
                     onChange={(e) =>
                       updateField("student", "nationality", e.target.value)
@@ -573,6 +712,7 @@ console.log("Admission debug:", {
                 </FormField>
               </Section>
 
+              {/* Admission Details */}
               <Section
                 title="Admission Details"
                 description="Select the class for which admission is requested."
@@ -606,6 +746,7 @@ console.log("Admission debug:", {
                 </FormField>
               </Section>
 
+              {/* Parents */}
               <Section
                 title="Parent / Guardian Details"
                 description="Provide a contact person for admission communication."
@@ -614,6 +755,7 @@ console.log("Admission debug:", {
                 <FormField label="Father's Name" required>
                   <input
                     required
+                    maxLength={100}
                     value={form.parents.fatherName}
                     onChange={(e) =>
                       updateField("parents", "fatherName", e.target.value)
@@ -626,6 +768,7 @@ console.log("Admission debug:", {
                 <FormField label="Mother's Name" required>
                   <input
                     required
+                    maxLength={100}
                     value={form.parents.motherName}
                     onChange={(e) =>
                       updateField("parents", "motherName", e.target.value)
@@ -660,6 +803,7 @@ console.log("Admission debug:", {
                   <input
                     type="email"
                     autoComplete="email"
+                    maxLength={150}
                     value={form.parents.email}
                     onChange={(e) =>
                       updateField("parents", "email", e.target.value)
@@ -671,6 +815,7 @@ console.log("Admission debug:", {
 
                 <FormField label="Guardian Name (if applicable)">
                   <input
+                    maxLength={100}
                     value={form.parents.guardianName}
                     onChange={(e) =>
                       updateField("parents", "guardianName", e.target.value)
@@ -681,9 +826,10 @@ console.log("Admission debug:", {
                 </FormField>
               </Section>
 
+              {/* Address */}
               <Section
                 title="Residential Address"
-                description="Enter the student's current address."
+                description="Enter the student's current residential address."
                 icon={MapPin}
               >
                 <div className="sm:col-span-2">
@@ -691,6 +837,7 @@ console.log("Admission debug:", {
                     <textarea
                       required
                       rows={3}
+                      maxLength={500}
                       value={form.address.fullAddress}
                       onChange={(e) =>
                         updateField("address", "fullAddress", e.target.value)
@@ -704,10 +851,12 @@ console.log("Admission debug:", {
                 <FormField label="City / Town" required>
                   <input
                     required
+                    maxLength={100}
                     value={form.address.city}
                     onChange={(e) =>
                       updateField("address", "city", e.target.value)
                     }
+                    placeholder="Enter city or town"
                     className={inputClass}
                   />
                 </FormField>
@@ -715,10 +864,12 @@ console.log("Admission debug:", {
                 <FormField label="State" required>
                   <input
                     required
+                    maxLength={100}
                     value={form.address.state}
                     onChange={(e) =>
                       updateField("address", "state", e.target.value)
                     }
+                    placeholder="Enter state"
                     className={inputClass}
                   />
                 </FormField>
@@ -737,39 +888,52 @@ console.log("Admission debug:", {
                         e.target.value.replace(/\D/g, "").slice(0, 6)
                       )
                     }
+                    placeholder="6-digit PIN code"
                     className={inputClass}
                   />
                 </FormField>
               </Section>
 
-              <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
-                <p className="max-w-xl text-xs leading-5 text-slate-500">
-                  Please check all information before submitting. Your
-                  application will be sent to the school administration
-                  for review.
-                </p>
+              {/* Submit */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+                <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    <ShieldCheck className="mt-0.5 shrink-0 text-emerald-600" size={21} />
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-md bg-blue-700 px-6 py-3 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                >
-                  {submitting ? (
-                    <LoaderCircle className="animate-spin" size={18} />
-                  ) : (
-                    <Send size={17} />
-                  )}
+                    <p className="max-w-xl text-xs leading-6 text-slate-500">
+                      Please check all information before submitting.
+                      Your application will be sent to the school
+                      administration for review.
+                    </p>
+                  </div>
 
-                  {submitting ? "Submitting..." : "Submit Application"}
-                </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-4 text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  >
+                    {submitting ? (
+                      <LoaderCircle className="animate-spin" size={19} />
+                    ) : (
+                      <Send size={18} />
+                    )}
+
+                    {submitting ? "Submitting Application..." : "Submit Application"}
+                  </button>
+                </div>
               </div>
             </form>
           </>
         )}
       </div>
 
-      <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-        Online Admission Portal
+      <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center">
+        <p className="text-xs font-semibold text-slate-600">
+          Online Admission Portal
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          Please contact the school administration for assistance.
+        </p>
       </footer>
     </main>
   );
