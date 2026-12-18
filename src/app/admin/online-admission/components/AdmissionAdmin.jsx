@@ -18,6 +18,15 @@ import {
   AlertCircle,
   Settings,
   BarChart3,
+  GraduationCap,
+  CalendarDays,
+  Phone,
+  Mail,
+  MapPin,
+  UserRound,
+  School,
+  ClipboardList,
+  X,
 } from "lucide-react";
 
 const API_BASE = (() => {
@@ -29,27 +38,31 @@ const API_BASE = (() => {
 })();
 
 const CLASSES = [
-  "Nursery",
-  "LKG",
-  "UKG",
-  ...Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`),
+  "Nursery", "LKG", "UKG",
+  "I", "II", "III", "IV", "V", "VI",
+  "VII", "VIII", "IX", "X", "XI", "XII",
 ];
 
+const STATUSES = ["Pending", "Under Review", "Approved", "Rejected"];
+
 const STATUS_COLORS = {
-  Pending: "bg-amber-100 text-amber-800",
-  "Under Review": "bg-blue-100 text-blue-800",
-  Approved: "bg-emerald-100 text-emerald-800",
-  Rejected: "bg-red-100 text-red-800",
+  Pending: "bg-amber-100 text-amber-800 border-amber-200",
+  "Under Review": "bg-blue-100 text-blue-800 border-blue-200",
+  Approved: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  Rejected: "bg-red-100 text-red-800 border-red-200",
 };
 
 const EMPTY_SETTINGS = {
-  academicSession: "2026-2027",
+  academicSession: "2027-2028",
   isOpen: false,
-  allowedClasses: ["Nursery", "LKG", "UKG", "Class 1"],
+  allowedClasses: [...CLASSES],
   instructions: "",
   startDate: "",
   endDate: "",
 };
+
+const inputClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
 async function apiRequest(path, options = {}) {
   const token =
@@ -71,12 +84,12 @@ async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     throw new Error(
-      data.message || data._message || "Request failed. Please try again."
+      data.message || data._message || `Request failed (${response.status})`
     );
   }
 
-  if (data._status === false) {
-    throw new Error(data._message || "Request failed.");
+  if (data._status === false || data.success === false) {
+    throw new Error(data._message || data.message || "Request failed.");
   }
 
   return data;
@@ -91,19 +104,30 @@ function formatDate(value) {
 
   const date = new Date(value);
 
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function getStudentName(application) {
+  const student = application?.student || {};
+
+  const name = [
+    student.firstName,
+    student.middleName,
+    student.lastName,
+  ]
+    .filter((part) => String(part || "").trim())
+    .join(" ");
+
   return (
-    application?.student?.fullName ||
-    application?.student?.name ||
+    name ||
+    student.fullName ||
+    student.name ||
     application?.studentName ||
     "Unnamed Student"
   );
@@ -111,6 +135,8 @@ function getStudentName(application) {
 
 function getClassName(application) {
   return (
+    application?.admission?.classApplyingFor ||
+    application?.classApplyingFor ||
     application?.admission?.className ||
     application?.className ||
     "—"
@@ -121,30 +147,49 @@ function getApplicationNumber(application) {
   return application?.applicationNumber || application?._id || "—";
 }
 
+function getAddress(application) {
+  const address = application?.address || {};
+
+  return [
+    address.addressLine,
+    address.city,
+    address.district,
+    address.state,
+    address.postalCode,
+  ]
+    .filter(Boolean)
+    .join(", ") || address.fullAddress || address.address || "—";
+}
+
 function StatusBadge({ status }) {
+  const currentStatus = status || "Pending";
+
   return (
     <span
-      className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${
-        STATUS_COLORS[status] || "bg-gray-100 text-gray-700"
+      className={`inline-flex whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${
+        STATUS_COLORS[currentStatus] || "border-slate-200 bg-slate-100 text-slate-700"
       }`}
     >
-      {status || "Pending"}
+      {currentStatus}
     </span>
   );
 }
 
-function StatCard({ title, value, icon: Icon, color }) {
+function StatCard({ title, value, icon: Icon, color, description }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm font-medium text-slate-500">{title}</p>
           <p className="mt-2 text-3xl font-bold text-slate-900">
             {value ?? 0}
           </p>
+          {description && (
+            <p className="mt-1 text-xs text-slate-400">{description}</p>
+          )}
         </div>
-        <div className={`rounded-lg p-3 ${color}`}>
-          <Icon size={23} />
+        <div className={`shrink-0 rounded-xl p-3 ${color}`}>
+          <Icon size={24} />
         </div>
       </div>
     </div>
@@ -155,94 +200,12 @@ function SectionHeader({ title, description, children }) {
   return (
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          {title}
+        </h1>
         <p className="mt-1 text-sm text-slate-500">{description}</p>
       </div>
       {children}
-    </div>
-  );
-}
-
-function ApplicationTable({ applications, onView, loading }) {
-  if (loading) {
-    return (
-      <div className="p-10 text-center text-slate-500">
-        Loading applications...
-      </div>
-    );
-  }
-
-  if (!applications.length) {
-    return (
-      <div className="p-10 text-center">
-        <FileText className="mx-auto mb-3 text-slate-300" size={38} />
-        <p className="font-semibold text-slate-700">
-          No applications found
-        </p>
-        <p className="mt-1 text-sm text-slate-500">
-          Applications will appear here when available.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[850px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-          <tr>
-            <th className="px-5 py-4">Application No.</th>
-            <th className="px-5 py-4">Student</th>
-            <th className="px-5 py-4">Class</th>
-            <th className="px-5 py-4">Session</th>
-            <th className="px-5 py-4">Submitted</th>
-            <th className="px-5 py-4">Status</th>
-            <th className="px-5 py-4">Action</th>
-          </tr>
-        </thead>
-
-        <tbody className="divide-y divide-slate-100">
-          {applications.map((application) => (
-            <tr
-              key={application._id || application.applicationNumber}
-              className="hover:bg-slate-50"
-            >
-              <td className="px-5 py-4 font-semibold text-slate-800">
-                {getApplicationNumber(application)}
-              </td>
-              <td className="px-5 py-4">
-                <p className="font-semibold text-slate-800">
-                  {getStudentName(application)}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {application?.student?.dateOfBirth
-                    ? formatDate(application.student.dateOfBirth)
-                    : ""}
-                </p>
-              </td>
-              <td className="px-5 py-4">{getClassName(application)}</td>
-              <td className="px-5 py-4">
-                {application.academicSession || "—"}
-              </td>
-              <td className="px-5 py-4">
-                {formatDate(application.createdAt)}
-              </td>
-              <td className="px-5 py-4">
-                <StatusBadge status={application.status} />
-              </td>
-              <td className="px-5 py-4">
-                <button
-                  onClick={() => onView(application)}
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  <Eye size={15} />
-                  View
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -258,8 +221,115 @@ function Field({ label, children }) {
   );
 }
 
-const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+function DetailCard({ icon: Icon, label, value }) {
+  return (
+    <div className="flex min-w-0 gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+      <div className="mt-0.5 shrink-0 text-slate-400">
+        <Icon size={18} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {label}
+        </p>
+        <p className="mt-1 break-words text-sm font-medium text-slate-900">
+          {value || "—"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ApplicationTable({ applications, onView, loading }) {
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 text-slate-500">
+        <RefreshCw className="mb-3 animate-spin" size={28} />
+        <p className="text-sm">Loading applications...</p>
+      </div>
+    );
+  }
+
+  if (!applications.length) {
+    return (
+      <div className="p-12 text-center">
+        <FileText className="mx-auto mb-3 text-slate-300" size={42} />
+        <p className="font-semibold text-slate-700">No applications found</p>
+        <p className="mt-1 text-sm text-slate-500">
+          Submitted admission forms will appear here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[900px] text-left text-sm">
+        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            <th className="px-5 py-4">Application No.</th>
+            <th className="px-5 py-4">Student</th>
+            <th className="px-5 py-4">Class</th>
+            <th className="px-5 py-4">Session</th>
+            <th className="px-5 py-4">Submitted</th>
+            <th className="px-5 py-4">Status</th>
+            <th className="px-5 py-4">Action</th>
+          </tr>
+        </thead>
+
+        <tbody className="divide-y divide-slate-100">
+          {applications.map((application) => (
+            <tr
+              key={application._id || application.applicationNumber}
+              className="transition hover:bg-slate-50"
+            >
+              <td className="px-5 py-4 font-semibold text-slate-800">
+                <span className="whitespace-nowrap">
+                  {getApplicationNumber(application)}
+                </span>
+              </td>
+
+              <td className="px-5 py-4">
+                <p className="font-semibold text-slate-800">
+                  {getStudentName(application)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  DOB: {formatDate(application?.student?.dateOfBirth)}
+                </p>
+              </td>
+
+              <td className="px-5 py-4 font-medium text-slate-700">
+                {getClassName(application)}
+              </td>
+
+              <td className="px-5 py-4">
+                {application.academicSession || "—"}
+              </td>
+
+              <td className="px-5 py-4 whitespace-nowrap">
+                {formatDate(application.createdAt)}
+              </td>
+
+              <td className="px-5 py-4">
+                <StatusBadge status={application.status} />
+              </td>
+
+              <td className="px-5 py-4">
+                <button
+                  type="button"
+                  onClick={() => onView(application)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                >
+                  <Eye size={15} />
+                  View
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function AdmissionAdmin({ mode = "dashboard" }) {
   const [loading, setLoading] = useState(true);
@@ -269,6 +339,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
   const [stats, setStats] = useState({});
   const [applications, setApplications] = useState([]);
+
   const [pagination, setPagination] = useState({
     page: 1,
     totalPages: 1,
@@ -286,7 +357,8 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
   const [settings, setSettings] = useState(EMPTY_SETTINGS);
   const [settingsId, setSettingsId] = useState(null);
-  const [newClass, setNewClass] = useState("Class 2");
+  const [newClass, setNewClass] = useState("I");
+
   const [report, setReport] = useState({});
 
   const loadData = useCallback(async () => {
@@ -296,19 +368,22 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
     try {
       if (mode === "dashboard") {
-        const response = await apiRequest(
-          "/online-admission/dashboard"
-        );
+        const response = await apiRequest("/online-admission/dashboard");
         const data = getData(response) || {};
 
         setStats(data.stats || data.counts || data);
+
         setApplications(
-          data.recentApplications || data.recent || data.applications || []
+          data.recentApplications ||
+          data.recent ||
+          data.applications ||
+          []
         );
       } else if (
         ["applications", "review", "approved", "rejected"].includes(mode)
       ) {
         const params = new URLSearchParams();
+
         params.set("page", String(pagination.page));
         params.set("limit", "10");
 
@@ -329,7 +404,9 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         const response = await apiRequest(
           `/online-admission?${params.toString()}`
         );
+
         const data = getData(response) || {};
+        const pageData = data.pagination || {};
 
         setApplications(
           Array.isArray(data)
@@ -339,13 +416,18 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
         setPagination((current) => ({
           ...current,
-          page: Number(data.page || pagination.page),
-          totalPages: Number(data.totalPages || 1),
-          total: Number(data.total ?? data.count ?? 0),
+          page: Number(pageData.page || data.page || pagination.page),
+          totalPages: Number(
+            pageData.totalPages || data.totalPages || 1
+          ),
+          total: Number(
+            pageData.total ?? data.total ?? data.count ?? 0
+          ),
         }));
       } else if (mode === "settings") {
         const response = await apiRequest("/admission-settings");
         const data = getData(response);
+
         const list = Array.isArray(data)
           ? data
           : data?.settings
@@ -355,13 +437,10 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               : [];
 
         if (list.length) {
-          const item =
-            list.find(
-              (entry) =>
-                entry.academicSession === settings.academicSession
-            ) || list[0];
+          const item = list[0];
 
           setSettingsId(item._id || null);
+
           setSettings({
             ...EMPTY_SETTINGS,
             ...item,
@@ -390,7 +469,6 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
     classFilter,
     sessionFilter,
     statusFilter,
-    settings.academicSession,
   ]);
 
   useEffect(() => {
@@ -444,6 +522,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
   const saveSettings = async (event) => {
     event.preventDefault();
+
     setSaving(true);
     setError("");
     setSuccess("");
@@ -478,8 +557,15 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
     const columns = [
       "Application Number",
       "Student Name",
+      "Date of Birth",
+      "Gender",
       "Class",
       "Session",
+      "Father Name",
+      "Mother Name",
+      "Phone",
+      "Email",
+      "Address",
       "Status",
       "Submitted",
     ];
@@ -487,8 +573,15 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
     const rows = applications.map((app) => [
       getApplicationNumber(app),
       getStudentName(app),
+      app.student?.dateOfBirth || "",
+      app.student?.gender || "",
       getClassName(app),
       app.academicSession || "",
+      app.parents?.fatherName || "",
+      app.parents?.motherName || "",
+      app.parents?.phone || "",
+      app.parents?.email || "",
+      getAddress(app),
       app.status || "Pending",
       app.createdAt || "",
     ]);
@@ -501,14 +594,22 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
       )
       .join("\r\n");
 
-    const url = URL.createObjectURL(
-      new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })
-    );
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;",
+    });
 
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
+
     link.href = url;
-    link.download = `admission-${mode}.csv`;
+    link.download = `admission-${mode}-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+
+    document.body.appendChild(link);
     link.click();
+    link.remove();
+
     URL.revokeObjectURL(url);
   };
 
@@ -535,14 +636,43 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
     );
   };
 
+  const resetFilters = () => {
+    setSearch("");
+    setClassFilter("");
+    setSessionFilter("");
+    setStatusFilter("");
+    setPagination((current) => ({ ...current, page: 1 }));
+  };
+
   const pageTitles = {
-    dashboard: ["Admission Dashboard", "Overview of online admission activity."],
-    applications: ["Admission Applications", "Search and manage student applications."],
-    review: ["Review Applications", "Check applications awaiting review."],
-    approved: ["Approved Applications", "View applications approved by the administration."],
-    rejected: ["Rejected Applications", "View applications marked as rejected."],
-    settings: ["Admission Form Settings", "Configure sessions, classes and admission dates."],
-    reports: ["Admission Reports", "Review application totals and class-wise statistics."],
+    dashboard: [
+      "Admission Dashboard",
+      "Overview of online admission activity.",
+    ],
+    applications: [
+      "Admission Applications",
+      "Search and manage student applications.",
+    ],
+    review: [
+      "Review Applications",
+      "Check applications awaiting review.",
+    ],
+    approved: [
+      "Approved Applications",
+      "View applications approved by the administration.",
+    ],
+    rejected: [
+      "Rejected Applications",
+      "View applications marked as rejected.",
+    ],
+    settings: [
+      "Admission Form Settings",
+      "Configure sessions, classes and admission dates.",
+    ],
+    reports: [
+      "Admission Reports",
+      "Review application totals and class-wise statistics.",
+    ],
   };
 
   const [title, description] = pageTitles[mode] || pageTitles.dashboard;
@@ -554,70 +684,122 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
     return 0;
   };
 
+  const student = selected?.student || {};
+  const parents = selected?.parents || {};
+
   return (
     <main className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
       <SectionHeader title={title} description={description}>
-        <button
-          onClick={loadData}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {["applications", "review", "approved", "rejected"].includes(mode) && (
+            <button
+              type="button"
+              onClick={exportCSV}
+              disabled={!applications.length || loading}
+              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+            >
+              <Download size={16} />
+              Export CSV
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+        </div>
       </SectionHeader>
 
       {error && (
-        <div className="mb-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <AlertCircle size={18} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
+        <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle size={19} className="mt-0.5 shrink-0" />
+          <div className="flex-1">{error}</div>
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="text-red-500 hover:text-red-700"
+            aria-label="Dismiss error"
+          >
+            <X size={17} />
+          </button>
         </div>
       )}
 
       {success && (
-        <div className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-          {success}
+        <div className="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+          <CheckCircle2 size={19} className="shrink-0" />
+          <span>{success}</span>
         </div>
       )}
 
+      {/* DASHBOARD */}
       {mode === "dashboard" && (
         <>
-          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <StatCard
               title="Total Applications"
               value={stat(["total", "totalApplications", "all"])}
               icon={Users}
               color="bg-blue-50 text-blue-700"
+              description="All submitted forms"
             />
+
             <StatCard
               title="Pending"
               value={stat(["pending", "pendingApplications"])}
               icon={Clock}
               color="bg-amber-50 text-amber-700"
+              description="Awaiting review"
             />
+
+            <StatCard
+              title="Under Review"
+              value={stat(["underReview", "underReviewApplications"])}
+              icon={ClipboardList}
+              color="bg-indigo-50 text-indigo-700"
+              description="Being processed"
+            />
+
             <StatCard
               title="Approved"
               value={stat(["approved", "approvedApplications"])}
               icon={CheckCircle2}
               color="bg-emerald-50 text-emerald-700"
+              description="Accepted applications"
             />
+
             <StatCard
               title="Rejected"
               value={stat(["rejected", "rejectedApplications"])}
               icon={XCircle}
               color="bg-red-50 text-red-700"
+              description="Rejected applications"
             />
           </div>
 
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-200 p-5">
+            <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-5 sm:flex-row sm:items-center">
               <div>
-                <h2 className="font-bold text-slate-900">Recent Applications</h2>
+                <h2 className="font-bold text-slate-900">
+                  Recent Applications
+                </h2>
                 <p className="mt-1 text-sm text-slate-500">
                   Latest submitted admission forms
                 </p>
               </div>
-              <FileText className="text-slate-400" />
+
+              <div className="flex items-center gap-2 text-sm text-slate-500">
+                <FileText size={17} />
+                {applications.length} recent records
+              </div>
             </div>
 
             <ApplicationTable
@@ -629,73 +811,103 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         </>
       )}
 
+      {/* APPLICATION LISTS */}
       {["applications", "review", "approved", "rejected"].includes(mode) && (
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-slate-200 p-4 lg:flex-row">
-            <div className="relative flex-1">
-              <Search
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                value={search}
+          <div className="border-b border-slate-200 p-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+              <div className="relative xl:col-span-2">
+                <Search
+                  size={17}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPagination((current) => ({
+                      ...current,
+                      page: 1,
+                    }));
+                  }}
+                  placeholder="Search student or application number..."
+                  className={`${inputClass} pl-9`}
+                />
+              </div>
+
+              <select
+                value={classFilter}
                 onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPagination((current) => ({ ...current, page: 1 }));
+                  setClassFilter(event.target.value);
+                  setPagination((current) => ({
+                    ...current,
+                    page: 1,
+                  }));
                 }}
-                placeholder="Search name or application number..."
-                className={`${inputClass} pl-9`}
+                className={inputClass}
+              >
+                <option value="">All Classes</option>
+                {CLASSES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                value={sessionFilter}
+                onChange={(event) => {
+                  setSessionFilter(event.target.value);
+                  setPagination((current) => ({
+                    ...current,
+                    page: 1,
+                  }));
+                }}
+                placeholder="Academic session"
+                className={inputClass}
               />
+
+              {mode === "applications" ? (
+                <select
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value);
+                    setPagination((current) => ({
+                      ...current,
+                      page: 1,
+                    }));
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">All Statuses</option>
+                  {STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Reset Filters
+                </button>
+              )}
             </div>
 
-            <select
-              value={classFilter}
-              onChange={(event) => {
-                setClassFilter(event.target.value);
-                setPagination((current) => ({ ...current, page: 1 }));
-              }}
-              className={`${inputClass} lg:w-44`}
-            >
-              <option value="">All Classes</option>
-              {CLASSES.map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-
-            <input
-              value={sessionFilter}
-              onChange={(event) => {
-                setSessionFilter(event.target.value);
-                setPagination((current) => ({ ...current, page: 1 }));
-              }}
-              placeholder="Academic session"
-              className={`${inputClass} lg:w-44`}
-            />
-
             {mode === "applications" && (
-              <select
-                value={statusFilter}
-                onChange={(event) => {
-                  setStatusFilter(event.target.value);
-                  setPagination((current) => ({ ...current, page: 1 }));
-                }}
-                className={`${inputClass} lg:w-44`}
-              >
-                <option value="">All Statuses</option>
-                <option value="Pending">Pending</option>
-                <option value="Under Review">Under Review</option>
-                <option value="Approved">Approved</option>
-                <option value="Rejected">Rejected</option>
-              </select>
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-blue-700 hover:underline"
+                >
+                  Clear all filters
+                </button>
+              </div>
             )}
-
-            <button
-              onClick={exportCSV}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
-            >
-              <Download size={16} />
-              Export CSV
-            </button>
           </div>
 
           <ApplicationTable
@@ -706,10 +918,15 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
           <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 p-4 sm:flex-row">
             <p className="text-sm text-slate-500">
-              Total records: {pagination.total}
+              Total records:{" "}
+              <span className="font-semibold text-slate-800">
+                {pagination.total}
+              </span>
             </p>
+
             <div className="flex items-center gap-3">
               <button
+                type="button"
                 disabled={pagination.page <= 1 || loading}
                 onClick={() =>
                   setPagination((current) => ({
@@ -717,14 +934,17 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                     page: current.page - 1,
                   }))
                 }
-                className="rounded-md border border-slate-300 p-2 disabled:opacity-40"
+                className="rounded-lg border border-slate-300 p-2 transition hover:bg-slate-100 disabled:opacity-40"
               >
                 <ChevronLeft size={18} />
               </button>
+
               <span className="text-sm text-slate-600">
                 Page {pagination.page} of {pagination.totalPages}
               </span>
+
               <button
+                type="button"
                 disabled={
                   pagination.page >= pagination.totalPages || loading
                 }
@@ -734,7 +954,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                     page: current.page + 1,
                   }))
                 }
-                className="rounded-md border border-slate-300 p-2 disabled:opacity-40"
+                className="rounded-lg border border-slate-300 p-2 transition hover:bg-slate-100 disabled:opacity-40"
               >
                 <ChevronRight size={18} />
               </button>
@@ -743,19 +963,22 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         </section>
       )}
 
+      {/* ADMISSION SETTINGS */}
       {mode === "settings" && (
         <form
           onSubmit={saveSettings}
-          className="max-w-4xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+          className="max-w-5xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         >
           <div className="mb-6 flex items-center gap-3 border-b border-slate-100 pb-5">
-            <div className="rounded-lg bg-blue-50 p-3 text-blue-700">
-              <Settings size={22} />
+            <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
+              <Settings size={23} />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900">Admission Configuration</h2>
+              <h2 className="font-bold text-slate-900">
+                Admission Configuration
+              </h2>
               <p className="text-sm text-slate-500">
-                Set up the online admission form.
+                Manage the online admission session and available classes.
               </p>
             </div>
           </div>
@@ -765,8 +988,10 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               <input
                 required
                 value={settings.academicSession}
-                onChange={(e) => updateSetting("academicSession", e.target.value)}
-                placeholder="2026-2027"
+                onChange={(event) =>
+                  updateSetting("academicSession", event.target.value)
+                }
+                placeholder="2027-2028"
                 className={inputClass}
               />
             </Field>
@@ -774,8 +999,8 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
             <Field label="Admission Status">
               <select
                 value={settings.isOpen ? "open" : "closed"}
-                onChange={(e) =>
-                  updateSetting("isOpen", e.target.value === "open")
+                onChange={(event) =>
+                  updateSetting("isOpen", event.target.value === "open")
                 }
                 className={inputClass}
               >
@@ -788,7 +1013,9 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               <input
                 type="date"
                 value={settings.startDate}
-                onChange={(e) => updateSetting("startDate", e.target.value)}
+                onChange={(event) =>
+                  updateSetting("startDate", event.target.value)
+                }
                 className={inputClass}
               />
             </Field>
@@ -797,71 +1024,88 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               <input
                 type="date"
                 value={settings.endDate}
-                onChange={(e) => updateSetting("endDate", e.target.value)}
+                onChange={(event) =>
+                  updateSetting("endDate", event.target.value)
+                }
                 className={inputClass}
               />
             </Field>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-7">
             <Field label="Available Classes">
               <div className="flex flex-col gap-3 sm:flex-row">
                 <select
                   value={newClass}
-                  onChange={(e) => setNewClass(e.target.value)}
+                  onChange={(event) => setNewClass(event.target.value)}
                   className={inputClass}
                 >
                   {CLASSES.map((item) => (
-                    <option key={item} value={item}>{item}</option>
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
                   ))}
                 </select>
+
                 <button
                   type="button"
                   onClick={addClass}
-                  className="rounded-md bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                  className="shrink-0 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800"
                 >
                   Add Class
                 </button>
               </div>
             </Field>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {settings.allowedClasses.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700"
                 >
                   {item}
                   <button
                     type="button"
                     onClick={() => removeClass(item)}
-                    className="font-bold text-red-600"
+                    className="font-bold text-red-600 hover:text-red-800"
                     aria-label={`Remove ${item}`}
                   >
                     ×
                   </button>
                 </span>
               ))}
+
+              {!settings.allowedClasses.length && (
+                <p className="text-sm text-slate-500">
+                  No classes added yet.
+                </p>
+              )}
             </div>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-7">
             <Field label="Instructions for Applicants">
               <textarea
                 rows={4}
                 value={settings.instructions}
-                onChange={(e) => updateSetting("instructions", e.target.value)}
+                onChange={(event) =>
+                  updateSetting("instructions", event.target.value)
+                }
                 placeholder="Enter admission instructions..."
                 className={inputClass}
               />
             </Field>
           </div>
 
-          <div className="mt-7 flex justify-end">
+          <div className="mt-8 flex flex-col justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
+            <p className="text-xs text-slate-500">
+              Please verify the session and classes before saving.
+            </p>
+
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-md bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60"
             >
               <Save size={17} />
               {saving ? "Saving..." : "Save Settings"}
@@ -870,12 +1114,17 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         </form>
       )}
 
+      {/* REPORTS */}
       {mode === "reports" && (
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-5 flex items-center gap-3">
-              <BarChart3 className="text-blue-700" />
-              <h2 className="font-bold text-slate-900">Applications by Status</h2>
+              <div className="rounded-lg bg-blue-50 p-2 text-blue-700">
+                <BarChart3 size={21} />
+              </div>
+              <h2 className="font-bold text-slate-900">
+                Applications by Status
+              </h2>
             </div>
 
             {loading ? (
@@ -896,7 +1145,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                   ))
                 ) : (
                   <p className="text-sm text-slate-500">
-                    No status report data returned by the API.
+                    No status report data available.
                   </p>
                 )}
               </div>
@@ -905,8 +1154,12 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-5 flex items-center gap-3">
-              <Users className="text-blue-700" />
-              <h2 className="font-bold text-slate-900">Applications by Class</h2>
+              <div className="rounded-lg bg-indigo-50 p-2 text-indigo-700">
+                <GraduationCap size={22} />
+              </div>
+              <h2 className="font-bold text-slate-900">
+                Applications by Class
+              </h2>
             </div>
 
             {loading ? (
@@ -919,8 +1172,8 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                       key={item._id || item.className}
                       className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
                     >
-                      <span className="text-sm text-slate-700">
-                        {item._id || item.className}
+                      <span className="text-sm font-medium text-slate-700">
+                        {item._id || item.className || "Unspecified"}
                       </span>
                       <span className="font-bold text-slate-900">
                         {item.count ?? item.total ?? 0}
@@ -929,7 +1182,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                   ))
                 ) : (
                   <p className="text-sm text-slate-500">
-                    No class report data returned by the API.
+                    No class report data available.
                   </p>
                 )}
               </div>
@@ -938,99 +1191,272 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         </div>
       )}
 
+      {/* APPLICATION DETAILS AND REVIEW */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 sm:p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget) setSelected(null);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white shadow-2xl">
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white p-5">
-              <div>
+          <div className="my-auto max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white p-5">
+              <div className="min-w-0">
                 <h2 className="text-lg font-bold text-slate-900">
                   Application Details
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 break-all text-sm text-slate-500">
                   {getApplicationNumber(selected)}
                 </p>
               </div>
+
               <button
+                type="button"
                 onClick={() => setSelected(null)}
-                className="rounded-md px-3 py-2 text-xl text-slate-500 hover:bg-slate-100"
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
                 aria-label="Close"
               >
-                ×
+                <X size={21} />
               </button>
             </div>
 
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              {[
-                ["Student Name", getStudentName(selected)],
-                ["Class", getClassName(selected)],
-                ["Academic Session", selected.academicSession || "—"],
-                ["Status", selected.status || "Pending"],
-                ["Date of Birth", formatDate(selected.student?.dateOfBirth)],
-                ["Gender", selected.student?.gender || "—"],
-                ["Parent/Guardian", selected.parents?.fatherName || selected.parents?.guardianName || "—"],
-                ["Mobile", selected.parents?.mobile || selected.parents?.phone || "—"],
-                ["Email", selected.parents?.email || "—"],
-                ["Address", selected.address?.fullAddress || selected.address?.address || "—"],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-lg bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">
-                    {label}
+            <div className="space-y-7 p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Student
                   </p>
-                  <p className="mt-1 break-words text-sm font-medium text-slate-900">
-                    {value}
-                  </p>
+                  <h3 className="mt-1 text-xl font-bold text-slate-900">
+                    {getStudentName(selected)}
+                  </h3>
                 </div>
-              ))}
-            </div>
-
-            <div className="space-y-4 border-t border-slate-200 p-5">
-              <Field label="Application Status">
-                <select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="Pending">Pending</option>
-                  <option value="Under Review">Under Review</option>
-                  <option value="Approved">Approved</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-              </Field>
-
-              <Field label="Admin Remarks">
-                <textarea
-                  rows={3}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter review remarks..."
-                  className={inputClass}
-                />
-              </Field>
-
-              <div className="flex flex-wrap justify-end gap-3">
-                <button
-                  onClick={() => setSelected(null)}
-                  className="rounded-md border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={updateApplication}
-                  disabled={saving}
-                  className="rounded-md bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-                >
-                  {saving ? "Saving..." : "Save Review"}
-                </button>
+                <StatusBadge status={selected.status} />
               </div>
+
+              <section>
+                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                  <UserRound size={18} className="text-blue-700" />
+                  Student Information
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <DetailCard
+                    icon={UserRound}
+                    label="First Name"
+                    value={student.firstName}
+                  />
+                  <DetailCard
+                    icon={UserRound}
+                    label="Middle Name"
+                    value={student.middleName}
+                  />
+                  <DetailCard
+                    icon={UserRound}
+                    label="Last Name"
+                    value={student.lastName}
+                  />
+                  <DetailCard
+                    icon={CalendarDays}
+                    label="Date of Birth"
+                    value={formatDate(student.dateOfBirth)}
+                  />
+                  <DetailCard
+                    icon={UserRound}
+                    label="Gender"
+                    value={student.gender}
+                  />
+                  <DetailCard
+                    icon={UserRound}
+                    label="Blood Group"
+                    value={student.bloodGroup}
+                  />
+                  <DetailCard
+                    icon={MapPin}
+                    label="Nationality"
+                    value={student.nationality}
+                  />
+                </div>
+              </section>
+
+              <section>
+                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                  <School size={18} className="text-blue-700" />
+                  Admission Information
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <DetailCard
+                    icon={GraduationCap}
+                    label="Class Applying For"
+                    value={getClassName(selected)}
+                  />
+                  <DetailCard
+                    icon={CalendarDays}
+                    label="Academic Session"
+                    value={selected.academicSession}
+                  />
+                  <DetailCard
+                    icon={School}
+                    label="Previous School"
+                    value={selected.admission?.previousSchool}
+                  />
+                  <DetailCard
+                    icon={GraduationCap}
+                    label="Previous Class"
+                    value={selected.admission?.previousClass}
+                  />
+                  <DetailCard
+                    icon={ClipboardList}
+                    label="Previous Result"
+                    value={selected.admission?.previousResult}
+                  />
+                </div>
+              </section>
+
+              <section>
+                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                  <Users size={18} className="text-blue-700" />
+                  Parent / Guardian Information
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <DetailCard
+                    icon={UserRound}
+                    label="Father's Name"
+                    value={parents.fatherName}
+                  />
+                  <DetailCard
+                    icon={UserRound}
+                    label="Mother's Name"
+                    value={parents.motherName}
+                  />
+                  <DetailCard
+                    icon={UserRound}
+                    label="Guardian's Name"
+                    value={parents.guardianName}
+                  />
+                  <DetailCard
+                    icon={Phone}
+                    label="Mobile Number"
+                    value={parents.phone}
+                  />
+                  <DetailCard
+                    icon={Phone}
+                    label="Alternate Number"
+                    value={parents.alternatePhone}
+                  />
+                  <DetailCard
+                    icon={Mail}
+                    label="Email"
+                    value={parents.email}
+                  />
+                  <DetailCard
+                    icon={UserRound}
+                    label="Occupation"
+                    value={parents.occupation}
+                  />
+                </div>
+              </section>
+
+              <section>
+                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                  <MapPin size={18} className="text-blue-700" />
+                  Address Information
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <DetailCard
+                    icon={MapPin}
+                    label="Address"
+                    value={selected.address?.addressLine}
+                  />
+                  <DetailCard
+                    icon={MapPin}
+                    label="City"
+                    value={selected.address?.city}
+                  />
+                  <DetailCard
+                    icon={MapPin}
+                    label="District"
+                    value={selected.address?.district}
+                  />
+                  <DetailCard
+                    icon={MapPin}
+                    label="State"
+                    value={selected.address?.state}
+                  />
+                  <DetailCard
+                    icon={MapPin}
+                    label="Postal Code"
+                    value={selected.address?.postalCode}
+                  />
+                  <DetailCard
+                    icon={CalendarDays}
+                    label="Application Submitted"
+                    value={formatDate(selected.createdAt)}
+                  />
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+                <h3 className="mb-4 font-bold text-slate-900">
+                  Application Review
+                </h3>
+
+                <div className="space-y-4">
+                  <Field label="Application Status">
+                    <select
+                      value={newStatus}
+                      onChange={(event) => setNewStatus(event.target.value)}
+                      className={inputClass}
+                    >
+                      {STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+
+                  <Field label="Admin Remarks">
+                    <textarea
+                      rows={3}
+                      value={remarks}
+                      onChange={(event) => setRemarks(event.target.value)}
+                      placeholder="Enter review remarks..."
+                      className={inputClass}
+                    />
+                  </Field>
+
+                  <div className="flex flex-wrap justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(null)}
+                      className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Close
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={updateApplication}
+                      disabled={saving}
+                      className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60"
+                    >
+                      <Save size={16} />
+                      {saving ? "Saving..." : "Save Review"}
+                    </button>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
         </div>
       )}
+
+      <footer className="mt-8 border-t border-slate-200 pt-5 text-center text-xs text-slate-400">
+        © {new Date().getFullYear()} School ERP. All rights reserved.
+      </footer>
     </main>
   );
 }
