@@ -14,8 +14,7 @@ import {
   HiOutlineExclamationCircle,
 } from "react-icons/hi2";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api";
+const API_BASE = "https://school1b.onrender.com/api";
 
 const menuItems = [
   {
