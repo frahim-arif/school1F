@@ -1,53 +1,224 @@
+
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   GraduationCap,
   Users,
   BookOpen,
   Award,
-  HeartHandshake,
-  ArrowRight,
-  Mail,
-  Phone,
   School,
-  Star,
+  ArrowRight,
+  UserRound,
+  BriefcaseBusiness,
+  RefreshCw,
+  AlertCircle,
+  Search,
+  X,
 } from "lucide-react";
 
-const departments = [
-  {
-    icon: BookOpen,
-    title: "Academic Excellence",
-    description:
-      "Our teaching approach focuses on building strong concepts and developing a genuine interest in learning.",
-  },
-  {
-    icon: HeartHandshake,
-    title: "Student Support",
-    description:
-      "We encourage a friendly and supportive environment where every student receives guidance and attention.",
-  },
-  {
-    icon: Award,
-    title: "Values & Character",
-    description:
-      "We aim to develop discipline, confidence, good manners and responsibility alongside academic knowledge.",
-  },
-];
+// API configuration
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://school1b.onrender.com/api"
+).replace(/\/+$/, "");
 
-const qualities = [
-  "Student-focused teaching",
-  "Concept-based learning",
-  "Individual attention",
-  "Discipline and moral values",
-  "Continuous learning and improvement",
-  "Positive classroom environment",
-];
+const API_ORIGIN = API_BASE.replace(/\/api$/i, "");
+
+// Teacher photo URL
+const getPhotoUrl = (photo) => {
+  if (!photo) return "";
+
+  if (photo.startsWith("http://") || photo.startsWith("https://")) {
+    return photo;
+  }
+
+  if (photo.startsWith("/")) {
+    return `${API_ORIGIN}${photo}`;
+  }
+
+  return `${API_ORIGIN}/uploads/teachers/${photo}`;
+};
+
+// Teacher initials
+const getInitials = (name = "") => {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join("");
+};
+
+function TeacherCard({ teacher }) {
+  const [imageError, setImageError] = useState(false);
+
+  const photoUrl = getPhotoUrl(teacher.photo);
+
+  const classes = Array.isArray(teacher.classIds)
+    ? teacher.classIds.map((item) => item?.name).filter(Boolean)
+    : [];
+
+  const subjects = Array.isArray(teacher.subjectIds)
+    ? teacher.subjectIds.map((item) => item?.name).filter(Boolean)
+    : [];
+
+  return (
+    <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-xl">
+      <div className="relative flex h-64 items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-50 via-teal-50 to-slate-100">
+        {photoUrl && !imageError ? (
+          <img
+            src={photoUrl}
+            alt={teacher.name}
+            onError={() => setImageError(true)}
+            className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-32 w-32 items-center justify-center rounded-full border-4 border-white bg-emerald-800 text-4xl font-bold text-white shadow-lg">
+            {getInitials(teacher.name) || <UserRound size={42} />}
+          </div>
+        )}
+
+        <div className="absolute left-4 top-4 rounded-full border border-white/60 bg-white/90 px-3 py-1 text-xs font-semibold text-emerald-800 shadow-sm">
+          Faculty Member
+        </div>
+      </div>
+
+      <div className="p-6">
+        <h3 className="text-xl font-bold text-slate-900">
+          {teacher.name}
+        </h3>
+
+        <p className="mt-1 text-sm font-medium text-emerald-700">
+          {teacher.departmentId?.name || "Teaching Faculty"}
+        </p>
+
+        {teacher.qualification && (
+          <div className="mt-4 flex items-start gap-2 text-sm text-slate-600">
+            <GraduationCap
+              size={18}
+              className="mt-0.5 shrink-0 text-emerald-700"
+            />
+            <span>{teacher.qualification}</span>
+          </div>
+        )}
+
+        <div className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+          <BriefcaseBusiness
+            size={17}
+            className="shrink-0 text-emerald-700"
+          />
+          <span>
+            {Number(teacher.experience) || 0}{" "}
+            {Number(teacher.experience) === 1 ? "Year" : "Years"} Experience
+          </span>
+        </div>
+
+        {subjects.length > 0 && (
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              Subjects
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              {subjects.map((subject, index) => (
+                <span
+                  key={`${subject}-${index}`}
+                  className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800"
+                >
+                  {subject}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {classes.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              Assigned Classes
+            </p>
+
+            <p className="text-sm leading-6 text-slate-600">
+              {classes.join(", ")}
+            </p>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
 
 export default function TeachersPage() {
+  const [teachers, setTeachers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+
+  const fetchTeachers = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(`${API_BASE}/teachers`, {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load teachers.");
+      }
+
+      setTeachers(
+        Array.isArray(data.teachers) ? data.teachers : []
+      );
+    } catch (err) {
+      console.error("Teachers API Error:", err);
+      setError(
+        err.message || "Something went wrong while loading teachers."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTeachers();
+  }, []);
+
+  const filteredTeachers = teachers.filter((teacher) => {
+    const searchText = search.trim().toLowerCase();
+
+    if (!searchText) return true;
+
+    const department = teacher.departmentId?.name || "";
+    const subjects = (teacher.subjectIds || [])
+      .map((item) => item?.name || "")
+      .join(" ");
+
+    const classes = (teacher.classIds || [])
+      .map((item) => item?.name || "")
+      .join(" ");
+
+    return [
+      teacher.name,
+      teacher.qualification,
+      department,
+      subjects,
+      classes,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(searchText);
+  });
+
   return (
     <main className="min-h-screen bg-white text-slate-800">
-      {/* Hero Section */}
+
+      {/* HERO */}
       <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800">
         <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/10 blur-3xl" />
@@ -55,7 +226,7 @@ export default function TeachersPage() {
         <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
           <div className="max-w-3xl">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-emerald-100">
-              <GraduationCap size={17} />
+              <GraduationCap size={18} />
               Adarsha Markaz Academy
             </div>
 
@@ -67,23 +238,23 @@ export default function TeachersPage() {
             </h1>
 
             <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50/85 sm:text-lg">
-              Behind every successful student is a dedicated teacher.
-              At Adarsha Markaz Academy, we believe in inspiring young
-              minds through knowledge, guidance, discipline and care.
+              Our teachers are dedicated to nurturing young minds,
+              inspiring curiosity and guiding students towards a
+              brighter and more successful future.
             </p>
 
             <div className="mt-9 flex flex-wrap gap-4">
               <a
-                href="#our-faculty"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-bold text-emerald-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-emerald-50"
+                href="#faculty"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-bold text-emerald-900 shadow-lg transition hover:bg-emerald-50"
               >
-                Explore Our Faculty
+                Meet Our Teachers
                 <ArrowRight size={18} />
               </a>
 
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10"
+                className="rounded-xl border border-white/30 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10"
               >
                 Contact School
               </Link>
@@ -92,198 +263,248 @@ export default function TeachersPage() {
         </div>
       </section>
 
-      {/* Introduction */}
-      <section className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:items-center lg:py-24">
-        <div>
-          <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
-            Our Educators
-          </p>
+      {/* INTRODUCTION */}
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <div>
+            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
+              Our Educators
+            </p>
 
-          <h2 className="text-3xl font-extrabold leading-tight text-slate-900 sm:text-4xl">
-            Guiding Students Towards a Brighter Future
-          </h2>
+            <h2 className="text-3xl font-extrabold leading-tight text-slate-900 sm:text-4xl">
+              Guiding Students Towards Excellence
+            </h2>
 
-          <p className="mt-6 leading-8 text-slate-600">
-            At Adarsha Markaz Academy, we understand that teachers play
-            an important role in shaping the future of every child.
-            Our educational environment encourages curiosity,
-            creativity, confidence and lifelong learning.
-          </p>
+            <p className="mt-6 leading-8 text-slate-600">
+              At Adarsha Markaz Academy, we believe that teachers
+              play an important role in shaping the future of every
+              student. Our teaching approach encourages knowledge,
+              discipline, creativity and confidence.
+            </p>
 
-          <p className="mt-4 leading-8 text-slate-600">
-            We strive to provide students with meaningful learning
-            experiences and guidance that help them grow academically,
-            socially and morally.
-          </p>
+            <p className="mt-4 leading-8 text-slate-600">
+              We strive to create a positive learning environment
+              where every student gets the opportunity to grow
+              academically and personally.
+            </p>
+          </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
-              <School className="mb-3 text-emerald-700" size={27} />
-              <h3 className="font-bold text-slate-900">Since 2014</h3>
-              <p className="mt-1 text-sm text-slate-600">
-                A journey of education
+          <div className="grid grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-6">
+              <Users size={30} className="mb-4 text-emerald-800" />
+              <p className="text-3xl font-extrabold text-emerald-950">
+                {teachers.length}
+              </p>
+              <p className="mt-1 text-sm font-medium text-slate-600">
+                Active Teachers
               </p>
             </div>
 
-            <div className="rounded-2xl border border-teal-100 bg-teal-50 p-5">
-              <Users className="mb-3 text-teal-700" size={27} />
-              <h3 className="font-bold text-slate-900">Nursery to XII</h3>
-              <p className="mt-1 text-sm text-slate-600">
-                Learning at every stage
+            <div className="rounded-2xl border border-teal-100 bg-teal-50 p-6">
+              <School size={30} className="mb-4 text-teal-800" />
+              <p className="text-3xl font-extrabold text-teal-950">
+                2014
               </p>
+              <p className="mt-1 text-sm font-medium text-slate-600">
+                Established
+              </p>
+            </div>
+
+            <div className="col-span-2 rounded-2xl border border-slate-100 bg-slate-50 p-6">
+              <div className="flex items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-800 shadow-sm">
+                  <BookOpen size={28} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900">
+                    Quality Education
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Nursery to Class XII
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-        <div className="relative">
-          <div className="absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-emerald-100 to-teal-100 blur-sm" />
-          <div className="relative flex min-h-[340px] flex-col items-center justify-center rounded-[2rem] border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-8 text-center shadow-xl sm:min-h-[420px]">
-            <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-emerald-800 text-white shadow-lg">
-              <GraduationCap size={52} />
+      {/* FACULTY */}
+      <section
+        id="faculty"
+        className="scroll-mt-20 bg-slate-50 px-5 py-16 sm:px-8 lg:py-20"
+      >
+        <div className="mx-auto max-w-7xl">
+
+          <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
+                Meet Our Team
+              </p>
+
+              <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
+                Our Teaching Faculty
+              </h2>
+
+              <p className="mt-3 max-w-xl leading-7 text-slate-600">
+                Meet the educators who help our students learn,
+                grow and achieve their goals.
+              </p>
             </div>
-            <h3 className="text-2xl font-extrabold text-emerald-950">
-              Educating with Purpose
-            </h3>
-            <p className="mt-4 max-w-sm leading-7 text-slate-600">
-              Knowledge builds understanding. Good guidance builds
-              character. Together, they help shape a better tomorrow.
-            </p>
-            <div className="mt-7 flex gap-1 text-amber-500">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <Star key={index} size={19} fill="currentColor" />
+
+            <div className="relative w-full md:max-w-xs">
+              <Search
+                size={19}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search teachers..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-10 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+              />
+
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  aria-label="Clear search"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Loading */}
+          {loading && (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="animate-pulse overflow-hidden rounded-2xl bg-white shadow-sm"
+                >
+                  <div className="h-64 bg-slate-200" />
+                  <div className="space-y-3 p-6">
+                    <div className="h-5 w-2/3 rounded bg-slate-200" />
+                    <div className="h-4 w-1/2 rounded bg-slate-100" />
+                    <div className="h-4 w-full rounded bg-slate-100" />
+                  </div>
+                </div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
+          )}
 
-      {/* Faculty Section */}
-      <section id="our-faculty" className="scroll-mt-20 bg-slate-50 px-5 py-16 sm:px-8 lg:py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="mx-auto mb-12 max-w-2xl text-center">
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
-              Our Team
-            </p>
-            <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
-              Our Teaching Faculty
-            </h2>
-            <p className="mt-4 leading-7 text-slate-600">
-              Dedicated educators committed to helping every student
-              discover their potential.
-            </p>
-          </div>
+          {/* Error */}
+          {!loading && error && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
+              <AlertCircle className="mx-auto mb-3 text-red-600" size={35} />
 
-          <div className="mx-auto max-w-3xl rounded-3xl border border-emerald-100 bg-white p-8 text-center shadow-sm sm:p-12">
-            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-800">
-              <Users size={38} />
+              <h3 className="font-bold text-red-900">
+                Unable to Load Teachers
+              </h3>
+
+              <p className="mt-2 text-sm text-red-700">
+                {error}
+              </p>
+
+              <button
+                onClick={fetchTeachers}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-700 px-5 py-3 text-sm font-semibold text-white hover:bg-red-800"
+              >
+                <RefreshCw size={16} />
+                Try Again
+              </button>
             </div>
+          )}
 
-            <h3 className="text-xl font-bold text-slate-900">
-              Meet Our Educators
-            </h3>
-
-            <p className="mx-auto mt-3 max-w-xl leading-7 text-slate-600">
-              We are preparing our faculty profiles. Individual teacher
-              names, photographs, qualifications and subject details
-              will be published here.
-            </p>
-
-            <p className="mt-5 text-sm font-medium text-emerald-700">
-              Thank you for your interest in our teaching team.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Teaching Approach */}
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
-        <div className="mb-12 text-center">
-          <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
-            Our Commitment
-          </p>
-          <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
-            What Makes Our Teaching Special?
-          </h2>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-3">
-          {departments.map((item, index) => {
-            const Icon = item.icon;
-
-            return (
-              <div
-                key={item.title}
-                className="group rounded-2xl border border-slate-100 bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-xl"
-              >
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 transition group-hover:bg-emerald-800 group-hover:text-white">
-                  <Icon size={28} />
-                </div>
-
-                <span className="text-xs font-bold tracking-widest text-emerald-700">
-                  0{index + 1}
-                </span>
-
-                <h3 className="mt-2 text-xl font-bold text-slate-900">
-                  {item.title}
-                </h3>
-
-                <p className="mt-3 leading-7 text-slate-600">
-                  {item.description}
-                </p>
+          {/* Empty */}
+          {!loading && !error && filteredTeachers.length === 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-800">
+                {search ? <Search size={30} /> : <Users size={30} />}
               </div>
-            );
-          })}
+
+              <h3 className="text-xl font-bold text-slate-900">
+                {search ? "No Matching Teachers" : "Teachers Coming Soon"}
+              </h3>
+
+              <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-600">
+                {search
+                  ? "No teachers matched your search. Try another name, subject or department."
+                  : "Our teaching faculty profiles will appear here once they are added to the school system."}
+              </p>
+
+              {search && (
+                <button
+                  onClick={() => setSearch("")}
+                  className="mt-5 font-semibold text-emerald-700 hover:underline"
+                >
+                  Clear Search
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Teacher Cards */}
+          {!loading && !error && filteredTeachers.length > 0 && (
+            <>
+              <p className="mb-5 text-sm text-slate-500">
+                Showing{" "}
+                <strong className="text-slate-800">
+                  {filteredTeachers.length}
+                </strong>{" "}
+                {filteredTeachers.length === 1 ? "teacher" : "teachers"}
+              </p>
+
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredTeachers.map((teacher) => (
+                  <TeacherCard
+                    key={teacher._id}
+                    teacher={teacher}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
         </div>
       </section>
 
-      {/* Qualities */}
+      {/* TEACHING PHILOSOPHY */}
       <section className="bg-emerald-950 px-5 py-16 text-white sm:px-8 lg:py-20">
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
-          <div>
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-300">
-              Our Teaching Philosophy
-            </p>
-            <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl">
-              Building Knowledge, Confidence and Character
-            </h2>
-            <p className="mt-5 leading-8 text-emerald-50/80">
-              We believe education is not only about textbooks and
-              examinations. It is also about developing responsible,
-              confident and compassionate individuals.
-            </p>
-          </div>
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-3xl text-center">
+            <Award size={42} className="mx-auto mb-5 text-emerald-300" />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {qualities.map((quality) => (
-              <div
-                key={quality}
-                className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4"
-              >
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300">
-                  <Award size={16} />
-                </div>
-                <span className="text-sm font-medium text-emerald-50">
-                  {quality}
-                </span>
-              </div>
-            ))}
+            <h2 className="text-3xl font-extrabold sm:text-4xl">
+              Education Beyond the Classroom
+            </h2>
+
+            <p className="mt-5 leading-8 text-emerald-50/80">
+              We believe education is not just about textbooks and
+              examinations. It is also about developing good character,
+              confidence, discipline and responsibility.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Contact CTA */}
-      <section className="px-5 py-16 sm:px-8 lg:py-20">
+      {/* CONTACT */}
+      <section className="px-5 py-16 sm:px-8">
         <div className="mx-auto max-w-5xl rounded-3xl bg-gradient-to-r from-emerald-800 to-teal-700 px-7 py-12 text-center text-white shadow-xl sm:px-12">
           <GraduationCap className="mx-auto mb-5" size={42} />
 
           <h2 className="text-3xl font-extrabold sm:text-4xl">
-            Become a Part of Our Learning Community
+            Be a Part of Our Learning Community
           </h2>
 
           <p className="mx-auto mt-4 max-w-2xl leading-7 text-emerald-50/90">
-            Want to know more about Adarsha Markaz Academy, our
-            educational approach or admission process? Get in touch
-            with us.
+            Discover the learning opportunities at Adarsha Markaz
+            Academy. We look forward to welcoming you.
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -297,13 +518,14 @@ export default function TeachersPage() {
 
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/40 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10"
+              className="rounded-xl border border-white/40 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10"
             >
               Contact Us
             </Link>
           </div>
         </div>
       </section>
+
     </main>
   );
 }
