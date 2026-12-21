@@ -15,9 +15,9 @@ const THEMES = {
 /* Photos public/images/ me rakhein. Jo file nahi milegi wo apne aap hat jayegi.
    Captions apni photos ke hisaab se badal lein. */
 const PHOTOS = [
-  { src: "/images/hero-2.jpg", caption: "Our students" },
+  { src: "/images/hero-3.jpg", caption: "Our students" },
   { src: "/images/hero-8.jpg", caption: "Our campus" },
-  { src: "/images/hero-3.jpg", caption: "Inside the classroom" },
+  { src: "/images/hero-2.jpg", caption: "Inside the classroom" },
   { src: "/images/hero-4.jpg", caption: "School activities" },
 ];
 
@@ -154,29 +154,22 @@ export default function WelcomeSection({ school = {}, schoolName = "our school",
         </div>
       </div>
 
-      {/* QUOTE + FEATURES: cards left se right chalte hain */}
-      <div className="mt-16 md:mt-24">
-        <p className={`${H} mx-auto max-w-3xl px-5 text-center text-xl font-bold leading-relaxed sm:text-2xl md:text-3xl`}>
-          True education builds not only academic ability but also character, creativity,
-          discipline, leadership and compassion.
-        </p>
-
-        <div className="w-track mt-10 overflow-hidden py-3">
-          <div className="w-move flex w-max">
-            {[0, 1, 2, 3].map((copy) => (
-              <ul key={copy} aria-hidden={copy > 0} className={`flex gap-5 pr-5 ${copy > 0 ? "w-copy" : ""}`}>
-                {FEATURES.map(([title, text, Icon, color]) => (
-                  <li key={title} className={`w-[250px] shrink-0 rounded-2xl bg-gradient-to-br p-6 text-white shadow-md sm:w-[300px] ${color}`}>
-                    <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/20">
-                      <Icon size={24} />
-                    </span>
-                    <h3 className={`${H} mt-4 text-lg font-bold leading-snug`}>{title}</h3>
-                    <p className="mt-2 text-sm leading-6">{text}</p>
-                  </li>
-                ))}
-              </ul>
-            ))}
-          </div>
+      {/* QUOTE + FEATURES: ek line, left se right */}
+      <div className="w-track mt-14 overflow-hidden py-3 md:mt-20">
+        <div className="w-move flex w-max">
+          {[0, 1].map((copy) => (
+            <ul key={copy} aria-hidden={copy > 0} className={`flex items-center gap-3 pr-3 md:gap-4 md:pr-4 ${copy > 0 ? "w-copy" : ""}`}>
+              <li className={`${H} whitespace-nowrap rounded-full bg-[color:var(--w-soft)] px-5 py-3 text-sm font-bold md:px-7 md:text-lg`}>
+                “True education builds character, creativity, discipline, leadership and compassion.”
+              </li>
+              {FEATURES.map(([title, , Icon, color]) => (
+                <li key={title} className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-gradient-to-r px-5 py-3 text-sm font-bold text-white shadow-md md:px-7 md:text-lg ${color}`}>
+                  <Icon size={20} className="shrink-0" />
+                  {title}
+                </li>
+              ))}
+            </ul>
+          ))}
         </div>
       </div>
 
