@@ -15,9 +15,9 @@ const THEMES = {
 /* Photos public/images/ me rakhein. Jo file nahi milegi wo apne aap hat jayegi.
    Captions apni photos ke hisaab se badal lein. */
 const PHOTOS = [
-  { src: "/images/hero-3.jpg", caption: "Our students" },
-  { src: "/images/hero-8.jpg", caption: "Our campus" },
-  { src: "/images/hero-2.jpg", caption: "Inside the classroom" },
+  { src: "/images/hero-2.jpg", caption: "Our students" },
+  { src: "/images/school-campus.jpg", caption: "Our campus" },
+  { src: "/images/hero-8.jpg", caption: "Inside the classroom" },
   { src: "/images/hero-4.jpg", caption: "School activities" },
 ];
 
