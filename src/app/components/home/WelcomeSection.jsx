@@ -155,23 +155,36 @@ export default function WelcomeSection({ school = {}, schoolName = "our school",
       </div>
 
       {/* QUOTE + FEATURES: ek line, left se right */}
-      <div className="w-track mt-14 overflow-hidden py-3 md:mt-20">
-        <div className="w-move flex w-max">
-          {[0, 1].map((copy) => (
-            <ul key={copy} aria-hidden={copy > 0} className={`flex items-center gap-3 pr-3 md:gap-4 md:pr-4 ${copy > 0 ? "w-copy" : ""}`}>
-              <li className={`${H} whitespace-nowrap rounded-full bg-[color:var(--w-soft)] px-5 py-3 text-sm font-bold md:px-7 md:text-lg`}>
-                “True education builds character, creativity, discipline, leadership and compassion.”
-              </li>
-              {FEATURES.map(([title, , Icon, color]) => (
-                <li key={title} className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-gradient-to-r px-5 py-3 text-sm font-bold text-white shadow-md md:px-7 md:text-lg ${color}`}>
-                  <Icon size={20} className="shrink-0" />
-                  {title}
-                </li>
-              ))}
-            </ul>
-          ))}
-        </div>
-      </div>
+<div
+  className="w-track mt-10 overflow-hidden py-2 sm:mt-14 sm:py-3 md:mt-20"
+  style={{
+    maskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)",
+    WebkitMaskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent)",
+  }}
+>
+  <div className="w-move flex w-max ![animation-duration:25s] md:![animation-duration:40s]">
+    {[0, 1].map((copy) => (
+      <ul
+        key={copy}
+        aria-hidden={copy > 0}
+        className={`flex min-w-[100vw] shrink-0 items-center justify-around gap-2 pr-2 text-[length:clamp(0.75rem,2.4vw,1.125rem)] sm:gap-3 sm:pr-3 lg:gap-4 lg:pr-4 ${copy > 0 ? "w-copy" : ""}`}
+      >
+        <li className={`${H} shrink-0 whitespace-nowrap rounded-full bg-[color:var(--w-soft)] px-[1.4em] py-[0.7em] font-bold`}>
+          “True education builds character, creativity, discipline, leadership and compassion.”
+        </li>
+        {FEATURES.map(([title, , Icon, color]) => (
+          <li
+            key={title}
+            className={`flex shrink-0 items-center gap-[0.6em] whitespace-nowrap rounded-full bg-gradient-to-r px-[1.4em] py-[0.7em] font-bold text-white shadow-md ${color}`}
+          >
+            <Icon className="h-[1.25em] w-[1.25em] shrink-0" />
+            {title}
+          </li>
+        ))}
+      </ul>
+    ))}
+  </div>
+</div>
 
       <ul className="mt-16 flex flex-wrap md:mt-20 justify-center gap-x-10 gap-y-3 bg-[color:var(--w-soft)] px-5 py-8">
         {VALUES.map((v) => (
