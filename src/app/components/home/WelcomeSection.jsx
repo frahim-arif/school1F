@@ -17,8 +17,8 @@ const THEMES = {
 const PHOTOS = [
   { src: "/images/hero-3.jpg", caption: "Our students" },
   { src: "/images/hero-8.jpg", caption: "Our campus" },
-  { src: "/images/hero-2.jpg, caption: "Inside the classroom" },
-  { src: "/images/hero-3.jpg", caption: "School activities" },
+  { src: "/images/hero-2.jpg", caption: "Inside the classroom" },
+  { src: "/images/hero-4.jpg", caption: "School activities" },
 ];
 
 const FEATURES = [
@@ -26,6 +26,13 @@ const FEATURES = [
   ["Experienced and dedicated teachers", "Guidance from teachers who care."],
   ["Modern learning environment", "A space that makes learning easier."],
   ["Strong academic foundation", "Clear basics that last for years."],
+];
+
+const CARDS = [
+  "bg-[color:var(--w-deep)] text-white",
+  "bg-[color:var(--w-gold)] text-[color:var(--w-ink)]",
+  "bg-[color:var(--w-soft)] text-[color:var(--w-ink)]",
+  "bg-[color:var(--w-ink)] text-white",
 ];
 
 const VALUES = ["Character", "Creativity", "Discipline", "Leadership", "Compassion", "Knowledge", "Confidence"];
@@ -42,7 +49,9 @@ export default function WelcomeSection({ school = {}, schoolName = "our school",
   const all = school.campusImage
     ? [{ src: school.campusImage, caption: "Our school" }, ...PHOTOS]
     : PHOTOS;
-  const slides = all.filter((p) => !broken.includes(p.src));
+  const slides = all.filter(
+    (p, i) => !broken.includes(p.src) && all.findIndex((q) => q.src === p.src) === i
+  );
   const count = slides.length;
   const index = count ? active % count : 0;
 
@@ -56,7 +65,7 @@ export default function WelcomeSection({ school = {}, schoolName = "our school",
     <section
       id="about"
       style={{ ...vars, scrollMarginTop: "5rem" }}
-      className="bg-[color:var(--w-bg)] overflow-hidden pt-14 text-[color:var(--w-ink)] md:pt-24"
+      className="bg-[color:var(--w-bg)] overflow-x-clip pt-14 text-[color:var(--w-ink)] md:pt-24"
     >
       <style>{`
         @keyframes w-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -149,23 +158,30 @@ export default function WelcomeSection({ school = {}, schoolName = "our school",
           </div>
         </div>
 
-        {/* QUOTE + FEATURES */}
-        <div className="mt-16 grid items-center gap-10 md:mt-20 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <p className={`${H} border-l-4 border-[color:var(--w-gold)] pl-6 text-xl font-bold leading-relaxed sm:text-2xl lg:text-3xl`}>
+        {/* QUOTE + FEATURES: quote ruka rehta hai, cards scroll par jamte hain */}
+        <div className="mt-16 grid gap-10 md:mt-24 lg:grid-cols-2 lg:gap-16">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <span aria-hidden="true" className={`${H} block h-12 text-8xl font-black leading-none text-[color:var(--w-gold)]`}>
+              “
+            </span>
+            <p className={`${H} text-2xl font-bold leading-snug sm:text-3xl lg:text-4xl lg:leading-snug`}>
               True education builds not only academic ability but also character, creativity,
               discipline, leadership and compassion.
             </p>
           </div>
 
-          <dl className="divide-y divide-black/10 border-y border-black/10">
-            {FEATURES.map(([title, text]) => (
-              <div key={title} className="py-4">
-                <dt className={`${H} text-lg font-bold`}>{title}</dt>
-                <dd className="mt-1 text-sm text-slate-600">{text}</dd>
-              </div>
+          <ul className="space-y-6 pb-4">
+            {FEATURES.map(([title, text], i) => (
+              <li
+                key={title}
+                className={`sticky flex min-h-[190px] flex-col justify-end rounded-[28px] rounded-tr-[90px] p-6 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] sm:min-h-[220px] sm:p-8 ${CARDS[i % CARDS.length]}`}
+                style={{ top: `${96 + i * 18}px` }}
+              >
+                <h3 className={`${H} text-xl font-black leading-tight sm:text-3xl`}>{title}</h3>
+                <p className="mt-3 text-sm leading-6 opacity-85 sm:text-base">{text}</p>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
       </div>
 
