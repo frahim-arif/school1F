@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { BookOpen, Building2, ChevronLeft, ChevronRight, GraduationCap, Pause, Play, Users } from "lucide-react";
 
 const H = "font-[family-name:var(--font-head)]";
 
@@ -15,24 +15,17 @@ const THEMES = {
 /* Photos public/images/ me rakhein. Jo file nahi milegi wo apne aap hat jayegi.
    Captions apni photos ke hisaab se badal lein. */
 const PHOTOS = [
-  { src: "/images/hero-3.jpg", caption: "Our students" },
+  { src: "/images/hero-2.jpg", caption: "Our students" },
   { src: "/images/hero-8.jpg", caption: "Our campus" },
-  { src: "/images/hero-2.jpg", caption: "Inside the classroom" },
+  { src: "/images/hero-3.jpg", caption: "Inside the classroom" },
   { src: "/images/hero-4.jpg", caption: "School activities" },
 ];
 
 const FEATURES = [
-  ["Student-focused learning", "Every child gets attention and room to grow."],
-  ["Experienced and dedicated teachers", "Guidance from teachers who care."],
-  ["Modern learning environment", "A space that makes learning easier."],
-  ["Strong academic foundation", "Clear basics that last for years."],
-];
-
-const CARDS = [
-  "bg-[color:var(--w-deep)] text-white",
-  "bg-[color:var(--w-gold)] text-[color:var(--w-ink)]",
-  "bg-[color:var(--w-soft)] text-[color:var(--w-ink)]",
-  "bg-[color:var(--w-ink)] text-white",
+  ["Student-focused learning", "Every child gets attention and room to grow.", Users, "from-blue-600 to-indigo-700"],
+  ["Experienced and dedicated teachers", "Guidance from teachers who care.", GraduationCap, "from-emerald-600 to-teal-700"],
+  ["Modern learning environment", "A space that makes learning easier.", Building2, "from-orange-600 to-red-600"],
+  ["Strong academic foundation", "Clear basics that last for years.", BookOpen, "from-fuchsia-600 to-purple-700"],
 ];
 
 const VALUES = ["Character", "Creativity", "Discipline", "Leadership", "Compassion", "Knowledge", "Confidence"];
@@ -59,17 +52,20 @@ export default function WelcomeSection({ school = {}, schoolName = "our school",
   const markBroken = (src) => setBroken((b) => (b.includes(src) ? b : [...b, src]));
 
   const arrow =
-    "grid h-10 w-10 shrink-0 place-items-center rounded-full border border-black/15 transition hover:bg-[color:var(--w-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--w-deep)]";
+    "grid h-9 w-9 place-items-center rounded-full bg-white/90 text-black shadow transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--w-gold)]";
 
   return (
     <section
       id="about"
       style={{ ...vars, scrollMarginTop: "5rem" }}
-      className="bg-[color:var(--w-bg)] overflow-x-clip pt-14 text-[color:var(--w-ink)] md:pt-24"
+      className="bg-[color:var(--w-bg)] overflow-hidden pt-14 text-[color:var(--w-ink)] md:pt-24"
     >
       <style>{`
         @keyframes w-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-        @media (prefers-reduced-motion:reduce){.w-bar{animation:none!important}}
+        @keyframes w-right{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+        .w-move{animation:w-right 35s linear infinite}
+        .w-track:hover .w-move,.w-track:active .w-move{animation-play-state:paused}
+        @media (prefers-reduced-motion:reduce){.w-bar,.w-move{animation:none!important}.w-copy{display:none}.w-track{overflow-x:auto}}
       `}</style>
 
       <div className="mx-auto max-w-6xl px-5 md:px-8">
@@ -92,96 +88,95 @@ export default function WelcomeSection({ school = {}, schoolName = "our school",
             </div>
           </div>
 
-          {/* CARD STACK: chhoti photo, ek time par ek */}
-          <div className="mx-auto w-full max-w-[280px] sm:max-w-[330px] lg:max-w-[360px]">
-            <div className="relative">
-              <div className="absolute inset-0 rotate-6 rounded-3xl bg-[color:var(--w-gold)]" />
-              <div className="absolute inset-0 -rotate-3 rounded-3xl bg-[color:var(--w-deep)]" />
-              <figure className="relative rounded-3xl bg-white p-3 shadow-xl ring-1 ring-black/10">
-                <div
-                  className="relative aspect-square overflow-hidden rounded-2xl bg-[color:var(--w-soft)]"
-                  onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
-                  onTouchEnd={(e) => {
-                    const dx = e.changedTouches[0].clientX - touchX.current;
-                    if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
-                  }}
-                >
-                  {slides.map((p, i) => (
-                    <img
-                      key={p.src}
-                      src={p.src}
-                      alt={`${p.caption}, ${schoolName}`}
-                      aria-hidden={i !== index}
-                      ref={(el) => el && el.complete && el.naturalWidth === 0 && markBroken(p.src)}
-                      onError={() => markBroken(p.src)}
-                      className={`absolute inset-0 h-full w-full object-cover transition duration-700 motion-reduce:transition-none ${
-                        i === index ? "scale-100 opacity-100" : "scale-110 opacity-0"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <figcaption className={`${H} px-1 pb-1 pt-3 text-center text-lg font-bold`}>
-                  {count > 0 ? slides[index].caption : schoolName}
-                </figcaption>
-              </figure>
+          {/* PHOTO SLIDER */}
+          <div className="mx-auto w-full max-w-[420px]">
+            <div
+              className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[color:var(--w-soft)] shadow-lg"
+              onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+              onTouchEnd={(e) => {
+                const dx = e.changedTouches[0].clientX - touchX.current;
+                if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+              }}
+            >
+              {slides.map((p, i) => (
+                <img
+                  key={p.src}
+                  src={p.src}
+                  alt={`${p.caption}, ${schoolName}`}
+                  aria-hidden={i !== index}
+                  ref={(el) => el && el.complete && el.naturalWidth === 0 && markBroken(p.src)}
+                  onError={() => markBroken(p.src)}
+                  className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${i === index ? "opacity-100" : "opacity-0"}`}
+                />
+              ))}
+              {count > 0 && (
+                <>
+                  <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10 font-bold text-white">
+                    {slides[index].caption}
+                  </p>
+                  <button type="button" className={`${arrow} absolute left-3 top-1/2 -translate-y-1/2`} onClick={() => go(index - 1)} aria-label="Previous photo">
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button type="button" className={`${arrow} absolute right-3 top-1/2 -translate-y-1/2`} onClick={() => go(index + 1)} aria-label="Next photo">
+                    <ChevronRight size={18} />
+                  </button>
+                  <button type="button" className={`${arrow} absolute right-3 top-3`} onClick={() => setPaused(!paused)} aria-label={paused ? "Play slideshow" : "Pause slideshow"}>
+                    {paused ? <Play size={16} /> : <Pause size={16} />}
+                  </button>
+                  <span
+                    key={index}
+                    onAnimationEnd={() => count > 1 && go(index + 1)}
+                    className="w-bar absolute bottom-0 left-0 h-1 w-full origin-left bg-[color:var(--w-gold)]"
+                    style={{ animation: "w-bar 5s linear forwards", animationPlayState: paused ? "paused" : "running" }}
+                  />
+                </>
+              )}
             </div>
 
-            {count > 0 && (
-              <div className="mt-8 flex items-center justify-between gap-2">
-                <button type="button" className={arrow} onClick={() => go(index - 1)} aria-label="Previous photo">
-                  <ChevronLeft size={18} />
-                </button>
-                <div className="flex flex-wrap items-center justify-center gap-1">
-                  {slides.map((p, i) => (
-                    <button key={p.src} type="button" onClick={() => go(i)} aria-label={`Show ${p.caption}`} className="px-0.5 py-3">
-                      <span className={`block h-2 overflow-hidden rounded-full bg-black/15 transition-all ${i === index ? "w-8" : "w-2"}`}>
-                        {i === index && (
-                          <span
-                            key={index}
-                            onAnimationEnd={() => count > 1 && go(index + 1)}
-                            className="w-bar block h-full origin-left bg-[color:var(--w-deep)]"
-                            style={{ animation: "w-bar 5s linear forwards", animationPlayState: paused ? "paused" : "running" }}
-                          />
-                        )}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <button type="button" className={arrow} onClick={() => setPaused(!paused)} aria-label={paused ? "Play slideshow" : "Pause slideshow"}>
-                  {paused ? <Play size={16} /> : <Pause size={16} />}
-                </button>
-                <button type="button" className={arrow} onClick={() => go(index + 1)} aria-label="Next photo">
-                  <ChevronRight size={18} />
-                </button>
+            {count > 1 && (
+              <div className="mt-3 flex justify-center gap-2">
+                {slides.map((p, i) => (
+                  <button
+                    key={p.src}
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-label={`Show ${p.caption}`}
+                    className={`aspect-[4/3] w-full max-w-[76px] overflow-hidden rounded-lg border-2 transition ${
+                      i === index ? "border-[color:var(--w-gold)]" : "border-transparent opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={p.src} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
               </div>
             )}
           </div>
         </div>
+      </div>
 
-        {/* QUOTE + FEATURES: quote ruka rehta hai, cards scroll par jamte hain */}
-        <div className="mt-16 grid gap-10 md:mt-24 lg:grid-cols-2 lg:gap-16">
-          <div className="lg:sticky lg:top-28 lg:self-start">
-            <span aria-hidden="true" className={`${H} block h-12 text-8xl font-black leading-none text-[color:var(--w-gold)]`}>
-              “
-            </span>
-            <p className={`${H} text-2xl font-bold leading-snug sm:text-3xl lg:text-4xl lg:leading-snug`}>
-              True education builds not only academic ability but also character, creativity,
-              discipline, leadership and compassion.
-            </p>
-          </div>
+      {/* QUOTE + FEATURES: cards left se right chalte hain */}
+      <div className="mt-16 md:mt-24">
+        <p className={`${H} mx-auto max-w-3xl px-5 text-center text-xl font-bold leading-relaxed sm:text-2xl md:text-3xl`}>
+          True education builds not only academic ability but also character, creativity,
+          discipline, leadership and compassion.
+        </p>
 
-          <ul className="space-y-6 pb-4">
-            {FEATURES.map(([title, text], i) => (
-              <li
-                key={title}
-                className={`sticky flex min-h-[190px] flex-col justify-end rounded-[28px] rounded-tr-[90px] p-6 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] sm:min-h-[220px] sm:p-8 ${CARDS[i % CARDS.length]}`}
-                style={{ top: `${96 + i * 18}px` }}
-              >
-                <h3 className={`${H} text-xl font-black leading-tight sm:text-3xl`}>{title}</h3>
-                <p className="mt-3 text-sm leading-6 opacity-85 sm:text-base">{text}</p>
-              </li>
+        <div className="w-track mt-10 overflow-hidden py-3">
+          <div className="w-move flex w-max">
+            {[0, 1, 2, 3].map((copy) => (
+              <ul key={copy} aria-hidden={copy > 0} className={`flex gap-5 pr-5 ${copy > 0 ? "w-copy" : ""}`}>
+                {FEATURES.map(([title, text, Icon, color]) => (
+                  <li key={title} className={`w-[250px] shrink-0 rounded-2xl bg-gradient-to-br p-6 text-white shadow-md sm:w-[300px] ${color}`}>
+                    <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/20">
+                      <Icon size={24} />
+                    </span>
+                    <h3 className={`${H} mt-4 text-lg font-bold leading-snug`}>{title}</h3>
+                    <p className="mt-2 text-sm leading-6">{text}</p>
+                  </li>
+                ))}
+              </ul>
             ))}
-          </ul>
+          </div>
         </div>
       </div>
 
