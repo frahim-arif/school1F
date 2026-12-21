@@ -1,33 +1,21 @@
-
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   HiOutlineArrowLeft,
   HiOutlineDocumentPlus,
-  HiOutlineExclamationCircle,
   HiOutlineCheckCircle,
+  HiOutlineExclamationCircle,
 } from "react-icons/hi2";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api";
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api"
+).replace(/\/+$/, "");
 
-const initialForm = {
-  recipientType: "student",
-  certificateType: "bonafide",
-  recipientName: "",
-  student: "",
-  staff: "",
-  admissionNumber: "",
-  className: "",
-  session: "",
-  issueDate: new Date().toISOString().slice(0, 10),
-  purpose: "",
-  remarks: "",
-};
+const API_BASE = API_URL.endsWith("/api") ? API_URL : `${API_URL}/api`;
 
-const certificateTypes = [
+const CERTIFICATE_TYPES = [
   { value: "bonafide", label: "Bonafide Certificate" },
   { value: "transfer", label: "Transfer Certificate" },
   { value: "character", label: "Character Certificate" },
@@ -37,381 +25,571 @@ const certificateTypes = [
   { value: "other", label: "Other Certificate" },
 ];
 
-const inputClass =
-  "w-full border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600";
+const initialForm = {
+  recipientType: "student",
+  recipientId: "",
+  certificateType: "bonafide",
+  templateId: "",
+  issueDate: new Date().toISOString().slice(0, 10),
+  purpose: "",
+  remarks: "",
+};
 
-const labelClass =
-  "mb-1.5 block text-sm font-semibold text-slate-700";
+function getArray(data, keys) {
+  if (Array.isArray(data)) return data;
+
+  for (const key of keys) {
+    if (Array.isArray(data?.[key])) return data[key];
+    if (Array.isArray(data?._data?.[key])) return data._data[key];
+    if (Array.isArray(data?.data?.[key])) return data.data[key];
+  }
+
+  if (Array.isArray(data?._data)) return data._data;
+  if (Array.isArray(data?.data)) return data.data;
+
+  return [];
+}
+
+function getId(item) {
+  return item?._id || item?.id || "";
+}
+
+function getName(item) {
+  return (
+    item?.name ||
+    `${item?.firstName || ""} ${item?.lastName || ""}`.trim() ||
+    item?.fullName ||
+    ""
+  );
+}
+
+async function readResponse(response) {
+  const data = await response.json().catch(() => ({}));
+
+  if (
+    !response.ok ||
+    data?.success === false ||
+    data?._status === false
+  ) {
+    throw new Error(
+      data?.message ||
+        data?._message ||
+        data?.error ||
+        `Request failed (${response.status})`
+    );
+  }
+
+  return data;
+}
 
 export default function CreateCertificatePage() {
   const [form, setForm] = useState(initialForm);
-  const [loading, setLoading] = useState(false);
+  const [students, setStudents] = useState([]);
+  const [staff, setStaff] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(null);
+  const [success, setSuccess] = useState("");
+  const [issuedCertificate, setIssuedCertificate] = useState(null);
 
-  const updateField = (name, value) => {
-    setForm((previous) => ({ ...previous, [name]: value }));
-    setError("");
-    setSuccess(null);
+  const updateForm = (key, value) => {
+    setForm((previous) => ({ ...previous, [key]: value }));
   };
 
-  const handleRecipientChange = (recipientType) => {
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const token = localStorage.getItem("adminToken");
+
+      if (!token) {
+        throw new Error("Admin login session nahi mila. Dobara login karein.");
+      }
+
+      const headers = {
+        Authorization: `Bearer ${token}`,
+      };
+
+      const [studentResponse, staffResponse, templateResponse] =
+        await Promise.all([
+          fetch(`${API_BASE}/students`, { headers }),
+          fetch(`${API_BASE}/staff`, { headers }),
+          fetch(`${API_BASE}/certificate-templates`, { headers }),
+        ]);
+
+      const [studentData, staffData, templateData] = await Promise.all([
+        readResponse(studentResponse),
+        readResponse(staffResponse),
+        readResponse(templateResponse),
+      ]);
+
+      const studentList = getArray(studentData, ["students"]).filter(
+        (item) => item.status === "Active"
+      );
+
+      const staffList = getArray(staffData, ["staff"]).filter(
+        (item) => item.status === "Active"
+      );
+
+      const templateList = getArray(templateData, [
+        "templates",
+        "certificateTemplates",
+      ]).filter((item) => item.isActive !== false);
+
+      setStudents(studentList);
+      setStaff(staffList);
+      setTemplates(templateList);
+    } catch (err) {
+      setError(err.message || "Data load nahi ho saka.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const recipients = useMemo(
+    () => (form.recipientType === "student" ? students : staff),
+    [form.recipientType, students, staff]
+  );
+
+  const selectedRecipient = useMemo(
+    () => recipients.find((item) => getId(item) === form.recipientId),
+    [recipients, form.recipientId]
+  );
+
+  const availableTemplates = useMemo(
+    () =>
+      templates.filter(
+        (template) =>
+          template.certificateType === form.certificateType &&
+          (template.recipientType === "both" ||
+            template.recipientType === form.recipientType)
+      ),
+    [templates, form.certificateType, form.recipientType]
+  );
+
+  const selectedTemplate = availableTemplates.find(
+    (template) => getId(template) === form.templateId
+  );
+
+  useEffect(() => {
+    if (
+      form.templateId &&
+      !availableTemplates.some((item) => getId(item) === form.templateId)
+    ) {
+      setForm((previous) => ({ ...previous, templateId: "" }));
+    }
+  }, [availableTemplates, form.templateId]);
+
+  const handleRecipientTypeChange = (value) => {
     setForm((previous) => ({
       ...previous,
-      recipientType,
-      student: "",
-      staff: "",
+      recipientType: value,
+      recipientId: "",
+      templateId: "",
     }));
     setError("");
-    setSuccess(null);
+    setSuccess("");
+    setIssuedCertificate(null);
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-    setSuccess(null);
+    setSuccess("");
+    setIssuedCertificate(null);
 
-    if (!form.recipientName.trim()) {
-      setError("Recipient name is required.");
+    if (!form.recipientId) {
+      setError("Student ya Staff select karein.");
       return;
     }
 
-    if (
-      form.recipientType === "student" &&
-      form.student.trim() &&
-      !/^[a-f\d]{24}$/i.test(form.student.trim())
-    ) {
-      setError("Student ID must be a valid MongoDB ObjectId.");
+    if (!form.certificateType) {
+      setError("Certificate type select karein.");
       return;
     }
-
-    if (
-      form.recipientType === "staff" &&
-      form.staff.trim() &&
-      !/^[a-f\d]{24}$/i.test(form.staff.trim())
-    ) {
-      setError("Staff ID must be a valid MongoDB ObjectId.");
-      return;
-    }
-
-    setLoading(true);
 
     try {
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("adminToken")
-          : null;
+      setSubmitting(true);
+
+      const token = localStorage.getItem("adminToken");
+
+      if (!token) {
+        throw new Error("Admin login session nahi mila.");
+      }
 
       const payload = {
         recipientType: form.recipientType,
         certificateType: form.certificateType,
-        recipientName: form.recipientName.trim(),
-        admissionNumber: form.admissionNumber.trim(),
-        className: form.className.trim(),
-        session: form.session.trim(),
         issueDate: form.issueDate,
         purpose: form.purpose.trim(),
         remarks: form.remarks.trim(),
       };
 
-      if (form.recipientType === "student" && form.student.trim()) {
-        payload.student = form.student.trim();
+      if (form.recipientType === "student") {
+        payload.student = form.recipientId;
+      } else {
+        payload.staff = form.recipientId;
       }
 
-      if (form.recipientType === "staff" && form.staff.trim()) {
-        payload.staff = form.staff.trim();
+      if (form.templateId) {
+        payload.templateId = form.templateId;
       }
 
       const response = await fetch(`${API_BASE}/certificates/create`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
       });
 
-      const result = await response.json();
+      const data = await readResponse(response);
 
-      if (!response.ok || result._status === false) {
-        throw new Error(
-          result._message || "Certificate could not be created."
-        );
-      }
+      const certificate =
+        data?.certificate ||
+        data?._data?.certificate ||
+        data?._data ||
+        data?.data?.certificate ||
+        data?.data ||
+        data;
 
-      setSuccess(result._data || {});
-      setForm({
-        ...initialForm,
-        issueDate: new Date().toISOString().slice(0, 10),
-      });
-    } catch (err) {
-      setError(
-        err.message ||
-          "Backend se connection nahi ho paaya. API URL check karein."
+      setIssuedCertificate(certificate);
+      setSuccess(
+        data?.message ||
+          data?._message ||
+          "Certificate successfully issue ho gaya."
       );
+
+      setForm(initialForm);
+    } catch (err) {
+      setError(err.message || "Certificate issue nahi ho saka.");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
+  const inputClass =
+    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+
+  const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
+
   return (
-    <div className="min-h-screen space-y-6 bg-slate-50 p-4 text-slate-800 sm:p-6 lg:p-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link
-            href="/admin/certificates"
-            className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900"
+            href="/admin/certificates/issued"
+            className="mb-3 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600"
           >
-            <HiOutlineArrowLeft className="h-4 w-4" />
-            Certificates Dashboard
+            <HiOutlineArrowLeft />
+            Back to Issued Certificates
           </Link>
 
-          <p className="text-sm font-medium text-emerald-700">
-            SCHOOL ERP / CERTIFICATES
-          </p>
-
-          <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
+            <HiOutlineDocumentPlus className="text-blue-600" />
             Create Certificate
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
-            Enter recipient details and issue a new certificate.
+          <p className="mt-1 text-sm text-gray-500">
+            Student ya staff ke liye naya certificate issue karein.
           </p>
         </div>
 
         <Link
           href="/admin/certificates/issued"
-          className="inline-flex items-center justify-center border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-100"
+          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
         >
           View Issued Certificates
         </Link>
       </div>
 
       {error && (
-        <div className="flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-red-800">
+        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           <HiOutlineExclamationCircle className="mt-0.5 h-5 w-5 shrink-0" />
-          <div>
-            <p className="font-semibold">Certificate not created</p>
-            <p className="mt-1 text-sm">{error}</p>
-          </div>
+          {error}
         </div>
       )}
 
       {success && (
-        <div className="border border-emerald-200 bg-emerald-50 p-4">
-          <div className="flex items-start gap-3">
-            <HiOutlineCheckCircle className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" />
-            <div className="min-w-0">
-              <p className="font-bold text-emerald-900">
-                Certificate issued successfully
-              </p>
-              <p className="mt-1 text-sm text-emerald-800">
-                Certificate number:{" "}
-                <strong>{success.certificateNumber || "Created"}</strong>
-              </p>
-              <Link
-                href="/admin/certificates/issued"
-                className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline"
-              >
-                View issued certificates
-              </Link>
-            </div>
+        <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+          <div className="flex items-center gap-2 font-semibold">
+            <HiOutlineCheckCircle className="h-5 w-5" />
+            {success}
           </div>
+
+          {issuedCertificate?.certificateNumber && (
+            <p className="mt-2">
+              Certificate Number:{" "}
+              <strong>{issuedCertificate.certificateNumber}</strong>
+            </p>
+          )}
+
+          {issuedCertificate?._id && (
+            <Link
+              href="/admin/certificates/issued"
+              className="mt-2 inline-block font-medium underline"
+            >
+              Issued Certificates dekhein
+            </Link>
+          )}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 p-5">
-            <h2 className="font-bold text-slate-900">
-              Recipient Information
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Select whether this certificate is for a student or staff member.
-            </p>
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6"
+      >
+        {loading ? (
+          <div className="py-12 text-center text-sm text-gray-500">
+            Students, staff aur templates load ho rahe hain...
           </div>
+        ) : (
+          <>
+            <section>
+              <h2 className="mb-4 border-b pb-3 text-base font-semibold text-gray-900">
+                Recipient Details
+              </h2>
 
-          <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-2">
-            <div>
-              <label className={labelClass}>Recipient Type *</label>
-              <select
-                value={form.recipientType}
-                onChange={(e) => handleRecipientChange(e.target.value)}
-                className={inputClass}
-              >
-                <option value="student">Student</option>
-                <option value="staff">Staff</option>
-              </select>
-            </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Recipient Type *</label>
+                  <select
+                    className={inputClass}
+                    value={form.recipientType}
+                    onChange={(e) =>
+                      handleRecipientTypeChange(e.target.value)
+                    }
+                  >
+                    <option value="student">Student</option>
+                    <option value="staff">Staff</option>
+                  </select>
+                </div>
 
-            <div>
-              <label className={labelClass}>Recipient Full Name *</label>
-              <input
-                required
-                value={form.recipientName}
-                onChange={(e) =>
-                  updateField("recipientName", e.target.value)
-                }
-                placeholder="Enter full name"
-                className={inputClass}
-                maxLength={150}
-              />
-            </div>
-
-            {form.recipientType === "student" ? (
-              <>
                 <div>
                   <label className={labelClass}>
-                    Student MongoDB ID (optional)
+                    Select {form.recipientType === "student" ? "Student" : "Staff"} *
                   </label>
-                  <input
-                    value={form.student}
-                    onChange={(e) => updateField("student", e.target.value)}
-                    placeholder="24-character student ID"
+                  <select
                     className={inputClass}
-                  />
-                  <p className="mt-1 text-xs text-slate-500">
-                    Student selection API connect hone ke baad dropdown add
-                    kar sakte hain.
-                  </p>
-                </div>
+                    value={form.recipientId}
+                    onChange={(e) => updateForm("recipientId", e.target.value)}
+                    required
+                  >
+                    <option value="">-- Select Recipient --</option>
+                    {recipients.map((item) => (
+                      <option key={getId(item)} value={getId(item)}>
+                        {getName(item)}
+                        {form.recipientType === "student" && item.admissionNo
+                          ? ` (${item.admissionNo})`
+                          : item.staffId
+                            ? ` (${item.staffId})`
+                            : ""}
+                      </option>
+                    ))}
+                  </select>
 
-                <div>
-                  <label className={labelClass}>Admission Number</label>
-                  <input
-                    value={form.admissionNumber}
-                    onChange={(e) =>
-                      updateField("admissionNumber", e.target.value)
-                    }
-                    placeholder="e.g. ADM-2026-001"
-                    className={inputClass}
-                  />
+                  {recipients.length === 0 && (
+                    <p className="mt-1 text-xs text-amber-600">
+                      Koi Active {form.recipientType} record nahi mila.
+                    </p>
+                  )}
                 </div>
-
-                <div>
-                  <label className={labelClass}>Class / Grade</label>
-                  <input
-                    value={form.className}
-                    onChange={(e) =>
-                      updateField("className", e.target.value)
-                    }
-                    placeholder="e.g. Class 8 - A"
-                    className={inputClass}
-                  />
-                </div>
-              </>
-            ) : (
-              <div>
-                <label className={labelClass}>
-                  Staff MongoDB ID (optional)
-                </label>
-                <input
-                  value={form.staff}
-                  onChange={(e) => updateField("staff", e.target.value)}
-                  placeholder="24-character staff ID"
-                  className={inputClass}
-                />
-                <p className="mt-1 text-xs text-slate-500">
-                  Staff selection API available hone par dropdown connect
-                  karenge.
-                </p>
               </div>
+
+              {selectedRecipient && (
+                <div className="mt-4 grid gap-3 rounded-lg bg-gray-50 p-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <span className="text-gray-500">Name</span>
+                    <p className="font-semibold text-gray-900">
+                      {getName(selectedRecipient)}
+                    </p>
+                  </div>
+
+                  {form.recipientType === "student" ? (
+                    <>
+                      <div>
+                        <span className="text-gray-500">Admission No.</span>
+                        <p className="font-medium text-gray-900">
+                          {selectedRecipient.admissionNo || "-"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Class</span>
+                        <p className="font-medium text-gray-900">
+                          {selectedRecipient.className || "-"}
+                          {selectedRecipient.section
+                            ? ` - ${selectedRecipient.section}`
+                            : ""}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Session</span>
+                        <p className="font-medium text-gray-900">
+                          {selectedRecipient.session || "-"}
+                        </p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <span className="text-gray-500">Staff ID</span>
+                        <p className="font-medium text-gray-900">
+                          {selectedRecipient.staffId || "-"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Designation</span>
+                        <p className="font-medium text-gray-900">
+                          {selectedRecipient.designation || "-"}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <section>
+              <h2 className="mb-4 border-b pb-3 text-base font-semibold text-gray-900">
+                Certificate Details
+              </h2>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Certificate Type *</label>
+                  <select
+                    className={inputClass}
+                    value={form.certificateType}
+                    onChange={(e) =>
+                      updateForm("certificateType", e.target.value)
+                    }
+                    required
+                  >
+                    {CERTIFICATE_TYPES.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Certificate Template</label>
+                  <select
+                    className={inputClass}
+                    value={form.templateId}
+                    onChange={(e) => updateForm("templateId", e.target.value)}
+                  >
+                    <option value="">Use Backend Default Template</option>
+                    {availableTemplates.map((template) => (
+                      <option key={getId(template)} value={getId(template)}>
+                        {template.name}
+                        {template.isDefault ? " (Default)" : ""}
+                      </option>
+                    ))}
+                  </select>
+
+                  {availableTemplates.length === 0 && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Is type aur recipient ke liye koi active template nahi
+                      mila. Backend default template use kar sakta hai.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className={labelClass}>Issue Date *</label>
+                  <input
+                    type="date"
+                    className={inputClass}
+                    value={form.issueDate}
+                    onChange={(e) => updateForm("issueDate", e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Purpose</label>
+                  <input
+                    type="text"
+                    className={inputClass}
+                    placeholder="Enter certificate purpose"
+                    value={form.purpose}
+                    onChange={(e) => updateForm("purpose", e.target.value)}
+                    maxLength={500}
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={labelClass}>Remarks</label>
+                  <textarea
+                    className={inputClass}
+                    rows={3}
+                    placeholder="Additional remarks (optional)"
+                    value={form.remarks}
+                    onChange={(e) => updateForm("remarks", e.target.value)}
+                    maxLength={1000}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {selectedTemplate && (
+              <section className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                <h3 className="font-semibold text-blue-900">
+                  Template Preview
+                </h3>
+                <p className="mt-2 text-sm font-semibold text-gray-900">
+                  {selectedTemplate.title}
+                </p>
+                {selectedTemplate.headerText && (
+                  <p className="mt-2 text-sm text-gray-600">
+                    {selectedTemplate.headerText}
+                  </p>
+                )}
+                <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">
+                  {selectedTemplate.body}
+                </p>
+                {selectedTemplate.footerText && (
+                  <p className="mt-2 text-sm text-gray-600">
+                    {selectedTemplate.footerText}
+                  </p>
+                )}
+              </section>
             )}
 
-            <div>
-              <label className={labelClass}>Academic Session</label>
-              <input
-                value={form.session}
-                onChange={(e) => updateField("session", e.target.value)}
-                placeholder="e.g. 2026-2027"
-                className={inputClass}
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 p-5">
-            <h2 className="font-bold text-slate-900">
-              Certificate Details
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Choose the certificate type and provide its purpose.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-2">
-            <div>
-              <label className={labelClass}>Certificate Type *</label>
-              <select
-                required
-                value={form.certificateType}
-                onChange={(e) =>
-                  updateField("certificateType", e.target.value)
-                }
-                className={inputClass}
+            <div className="flex flex-wrap justify-end gap-3 border-t pt-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setForm(initialForm);
+                  setError("");
+                  setSuccess("");
+                  setIssuedCertificate(null);
+                }}
+                className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
-                {certificateTypes.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
+                Reset
+              </button>
+
+              <button
+                type="submit"
+                disabled={submitting || !form.recipientId}
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <HiOutlineDocumentPlus className="h-5 w-5" />
+                {submitting ? "Issuing..." : "Issue Certificate"}
+              </button>
             </div>
-
-            <div>
-              <label className={labelClass}>Issue Date *</label>
-              <input
-                type="date"
-                required
-                value={form.issueDate}
-                onChange={(e) => updateField("issueDate", e.target.value)}
-                className={inputClass}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className={labelClass}>Purpose</label>
-              <input
-                value={form.purpose}
-                onChange={(e) => updateField("purpose", e.target.value)}
-                placeholder="Reason for issuing the certificate"
-                className={inputClass}
-                maxLength={500}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className={labelClass}>Remarks</label>
-              <textarea
-                rows={4}
-                value={form.remarks}
-                onChange={(e) => updateField("remarks", e.target.value)}
-                placeholder="Additional notes (optional)"
-                className={inputClass}
-                maxLength={2000}
-              />
-            </div>
-          </div>
-        </section>
-
-        <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-          <Link
-            href="/admin/certificates"
-            className="border border-slate-300 bg-white px-5 py-3 text-center text-sm font-semibold hover:bg-slate-100"
-          >
-            Cancel
-          </Link>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex items-center justify-center gap-2 bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <HiOutlineDocumentPlus className="h-5 w-5" />
-            {loading ? "Issuing Certificate..." : "Issue Certificate"}
-          </button>
-        </div>
+          </>
+        )}
       </form>
     </div>
   );
