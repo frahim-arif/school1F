@@ -179,7 +179,11 @@ function getLinkedStudentId(application) {
 }
 
 function isStudentCreated(application) {
-  return Boolean(getLinkedStudentId(application));
+  return Boolean(
+    application?.studentRecord?._id ||
+    application?.linkedStudent?._id ||
+    application?.student?.studentId
+  );
 }
 
 function StatusBadge({ status }) {
@@ -501,138 +505,152 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
     loadData();
   }, [loadData]);
 
-  const openApplication = (application) => {
-    setSelected(application);
-    setRemarks(application.adminRemarks || "");
+ const openApplication = async (application) => {
+  setSelected(application);
+  setRemarks(application.adminRemarks || "");
 
-    setNewStatus(
-      application.status === "Pending"
-        ? "Under Review"
-        : application.status || "Under Review"
+  setNewStatus(
+    application.status === "Pending"
+      ? "Under Review"
+      : application.status || "Under Review"
+  );
+
+  setRollNo("");
+  setSection("");
+  setError("");
+  setSuccess("");
+
+  try {
+    const id = encodeURIComponent(
+      application._id || application.applicationNumber
     );
 
-    // Restore any previously saved admission details if returned by API.
+    const response = await apiRequest(
+      `/online-admission/${id}`
+    );
+
+    const data = getData(response) || {};
+
+    const fullApplication =
+      data.application || application;
+
+    const actualStudent =
+      data.student || null;
+
+    setSelected({
+      ...fullApplication,
+      studentRecord: actualStudent,
+    });
+
+    setRemarks(fullApplication.adminRemarks || "");
+
     setRollNo(
-      application.rollNo ??
-      application.studentDetails?.rollNo ??
+      actualStudent?.rollNo ??
+      fullApplication.rollNo ??
       ""
     );
 
     setSection(
-      application.section ??
-      application.studentDetails?.section ??
+      actualStudent?.section ??
+      fullApplication.section ??
       ""
     );
-
-    setError("");
-    setSuccess("");
-  };
+  } catch (err) {
+    setError(
+      `Application details load nahi ho sakin: ${err.message}`
+    );
+  }
+};
 
   // Approve application and create Student through backend.
-  const updateApplication = async () => {
-    if (!selected?._id && !selected?.applicationNumber) {
-      setError("Application ID is missing.");
+ const updateApplication = async () => {
+  if (!selected?._id && !selected?.applicationNumber) {
+    setError("Application ID is missing.");
+    return;
+  }
+
+  if (newStatus === "Approved") {
+    const numericRollNo = Number(rollNo);
+
+    if (
+      !Number.isInteger(numericRollNo) ||
+      numericRollNo <= 0
+    ) {
+      setError("Please enter a valid Roll Number.");
       return;
     }
 
-    const alreadyCreated = isStudentCreated(selected);
-
-    // Validate admission fields only when a new Student must be created.
-    if (newStatus === "Approved" && !alreadyCreated) {
-      const numericRollNo = Number(rollNo);
-
-      if (!String(rollNo).trim()) {
-        setError("Please enter Roll Number.");
-        return;
-      }
-
-      if (
-        !Number.isInteger(numericRollNo) ||
-        numericRollNo <= 0
-      ) {
-        setError("Roll Number must be a valid positive number.");
-        return;
-      }
-
-      if (!String(section).trim()) {
-        setError("Please enter Section.");
-        return;
-      }
+    if (!String(section).trim()) {
+      setError("Please enter Section.");
+      return;
     }
+  }
 
-    setSaving(true);
-    setError("");
-    setSuccess("");
+  setSaving(true);
+  setError("");
+  setSuccess("");
 
-    try {
-      const id = encodeURIComponent(
-        selected._id || selected.applicationNumber
-      );
+  try {
+    const id = encodeURIComponent(
+      selected._id || selected.applicationNumber
+    );
 
-      const payload = {
-        status: newStatus,
-        adminRemarks: remarks.trim(),
+    const payload = {
+      status: newStatus,
+      adminRemarks: remarks.trim(),
+    };
+
+    // Always send admission details for Approved.
+    // Backend will recover existing Student instead of duplicating.
+    if (newStatus === "Approved") {
+      payload.studentDetails = {
+        rollNo: Number(rollNo),
+        section: section.trim(),
       };
-
-      // Backend generates Admission Number automatically.
-      if (newStatus === "Approved" && !alreadyCreated) {
-        payload.studentDetails = {
-          rollNo: Number(rollNo),
-          section: section.trim(),
-        };
-      }
-
-      const response = await apiRequest(
-        `/online-admission/${id}/review`,
-        {
-          method: "PATCH",
-          body: JSON.stringify(payload),
-        }
-      );
-
-      const data = getData(response) || {};
-      const updatedApplication =
-        data.application || data.data?.application || null;
-
-      const createdStudent =
-        data.student ||
-        data.data?.student ||
-        updatedApplication?.studentId ||
-        null;
-
-      const admissionNo =
-        createdStudent?.admissionNo ||
-        data.admissionNo ||
-        data.data?.admissionNo ||
-        "";
-
-      setSelected(null);
-      setRollNo("");
-      setSection("");
-
-      if (newStatus === "Approved") {
-        if (alreadyCreated) {
-          setSuccess(
-            "Application updated. Student was already created, so no duplicate Student was added."
-          );
-        } else {
-          setSuccess(
-            admissionNo
-              ? `Application approved and Student created successfully. Admission No: ${admissionNo}`
-              : "Application approved and Student creation request completed successfully."
-          );
-        }
-      } else {
-        setSuccess("Application updated successfully.");
-      }
-
-      await loadData();
-    } catch (err) {
-      setError(err.message || "Unable to update application.");
-    } finally {
-      setSaving(false);
     }
-  };
+
+    const response = await apiRequest(
+      `/online-admission/${id}/review`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+
+    const data = getData(response) || {};
+
+    const createdStudent =
+      data.student ||
+      data.data?.student ||
+      null;
+
+    if (newStatus === "Approved" && !createdStudent?._id) {
+      throw new Error(
+        "Approval response mein Student record confirm nahi hua. Backend response check karein."
+      );
+    }
+
+    setSelected(null);
+    setRollNo("");
+    setSection("");
+
+    if (newStatus === "Approved") {
+      setSuccess(
+        `Admission approved successfully. Admission No: ${
+          createdStudent.admissionNo || "Generated"
+        }`
+      );
+    } else {
+      setSuccess("Application updated successfully.");
+    }
+
+    await loadData();
+  } catch (err) {
+    setError(err.message || "Unable to update application.");
+  } finally {
+    setSaving(false);
+  }
+};
 
   const saveSettings = async (event) => {
     event.preventDefault();
@@ -1551,7 +1569,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                         </p>
                       </div>
 
-                      {linkedStudent ? (
+                      {linkedStudent && selected.studentRecord?.admissionNo ? (
                         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
                           <div className="flex items-center gap-2 font-semibold text-emerald-800">
                             <CheckCircle2 size={18} />
@@ -1608,8 +1626,8 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                               Automatically generated by backend.
                             </p>
                             <p className="mt-1 text-xs text-blue-600">
-                              Expected format: AMA-2027-0001
-                            </p>
+  Expected format: AMA-2026-001
+</p>
                           </div>
                         </>
                       )}
