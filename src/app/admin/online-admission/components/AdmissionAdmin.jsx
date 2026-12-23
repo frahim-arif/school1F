@@ -84,12 +84,16 @@ async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     throw new Error(
-      data.message || data._message || `Request failed (${response.status})`
+      data.message ||
+      data._message ||
+      `Request failed (${response.status})`
     );
   }
 
   if (data._status === false || data.success === false) {
-    throw new Error(data._message || data.message || "Request failed.");
+    throw new Error(
+      data._message || data.message || "Request failed."
+    );
   }
 
   return data;
@@ -161,13 +165,31 @@ function getAddress(application) {
     .join(", ") || address.fullAddress || address.address || "—";
 }
 
+// Supports both populated studentId and ObjectId/string studentId.
+function getLinkedStudentId(application) {
+  const studentId = application?.studentId;
+
+  if (!studentId) return "";
+
+  if (typeof studentId === "object") {
+    return String(studentId._id || studentId.id || "");
+  }
+
+  return String(studentId);
+}
+
+function isStudentCreated(application) {
+  return Boolean(getLinkedStudentId(application));
+}
+
 function StatusBadge({ status }) {
   const currentStatus = status || "Pending";
 
   return (
     <span
       className={`inline-flex whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${
-        STATUS_COLORS[currentStatus] || "border-slate-200 bg-slate-100 text-slate-700"
+        STATUS_COLORS[currentStatus] ||
+        "border-slate-200 bg-slate-100 text-slate-700"
       }`}
     >
       {currentStatus}
@@ -188,6 +210,7 @@ function StatCard({ title, value, icon: Icon, color, description }) {
             <p className="mt-1 text-xs text-slate-400">{description}</p>
           )}
         </div>
+
         <div className={`shrink-0 rounded-xl p-3 ${color}`}>
           <Icon size={24} />
         </div>
@@ -355,6 +378,10 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
   const [remarks, setRemarks] = useState("");
   const [newStatus, setNewStatus] = useState("Under Review");
 
+  // New student admission fields
+  const [rollNo, setRollNo] = useState("");
+  const [section, setSection] = useState("");
+
   const [settings, setSettings] = useState(EMPTY_SETTINGS);
   const [settingsId, setSettingsId] = useState(null);
   const [newClass, setNewClass] = useState("I");
@@ -364,7 +391,6 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
   const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
-    setSuccess("");
 
     try {
       if (mode === "dashboard") {
@@ -478,19 +504,60 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
   const openApplication = (application) => {
     setSelected(application);
     setRemarks(application.adminRemarks || "");
+
     setNewStatus(
       application.status === "Pending"
         ? "Under Review"
         : application.status || "Under Review"
     );
+
+    // Restore any previously saved admission details if returned by API.
+    setRollNo(
+      application.rollNo ??
+      application.studentDetails?.rollNo ??
+      ""
+    );
+
+    setSection(
+      application.section ??
+      application.studentDetails?.section ??
+      ""
+    );
+
     setError("");
     setSuccess("");
   };
 
+  // Approve application and create Student through backend.
   const updateApplication = async () => {
     if (!selected?._id && !selected?.applicationNumber) {
       setError("Application ID is missing.");
       return;
+    }
+
+    const alreadyCreated = isStudentCreated(selected);
+
+    // Validate admission fields only when a new Student must be created.
+    if (newStatus === "Approved" && !alreadyCreated) {
+      const numericRollNo = Number(rollNo);
+
+      if (!String(rollNo).trim()) {
+        setError("Please enter Roll Number.");
+        return;
+      }
+
+      if (
+        !Number.isInteger(numericRollNo) ||
+        numericRollNo <= 0
+      ) {
+        setError("Roll Number must be a valid positive number.");
+        return;
+      }
+
+      if (!String(section).trim()) {
+        setError("Please enter Section.");
+        return;
+      }
     }
 
     setSaving(true);
@@ -502,16 +569,63 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         selected._id || selected.applicationNumber
       );
 
-      await apiRequest(`/online-admission/${id}/review`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          status: newStatus,
-          adminRemarks: remarks,
-        }),
-      });
+      const payload = {
+        status: newStatus,
+        adminRemarks: remarks.trim(),
+      };
+
+      // Backend generates Admission Number automatically.
+      if (newStatus === "Approved" && !alreadyCreated) {
+        payload.studentDetails = {
+          rollNo: Number(rollNo),
+          section: section.trim(),
+        };
+      }
+
+      const response = await apiRequest(
+        `/online-admission/${id}/review`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = getData(response) || {};
+      const updatedApplication =
+        data.application || data.data?.application || null;
+
+      const createdStudent =
+        data.student ||
+        data.data?.student ||
+        updatedApplication?.studentId ||
+        null;
+
+      const admissionNo =
+        createdStudent?.admissionNo ||
+        data.admissionNo ||
+        data.data?.admissionNo ||
+        "";
 
       setSelected(null);
-      setSuccess("Application updated successfully.");
+      setRollNo("");
+      setSection("");
+
+      if (newStatus === "Approved") {
+        if (alreadyCreated) {
+          setSuccess(
+            "Application updated. Student was already created, so no duplicate Student was added."
+          );
+        } else {
+          setSuccess(
+            admissionNo
+              ? `Application approved and Student created successfully. Admission No: ${admissionNo}`
+              : "Application approved and Student creation request completed successfully."
+          );
+        }
+      } else {
+        setSuccess("Application updated successfully.");
+      }
+
       await loadData();
     } catch (err) {
       setError(err.message || "Unable to update application.");
@@ -686,6 +800,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
   const student = selected?.student || {};
   const parents = selected?.parents || {};
+  const linkedStudent = isStudentCreated(selected);
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
@@ -1196,7 +1311,9 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         <div
           className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 sm:p-5"
           onClick={(event) => {
-            if (event.target === event.currentTarget) setSelected(null);
+            if (event.target === event.currentTarget && !saving) {
+              setSelected(null);
+            }
           }}
         >
           <div className="my-auto max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
@@ -1212,8 +1329,9 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
               <button
                 type="button"
-                onClick={() => setSelected(null)}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
+                onClick={() => !saving && setSelected(null)}
+                disabled={saving}
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
                 aria-label="Close"
               >
                 <X size={21} />
@@ -1398,6 +1516,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                 </div>
               </section>
 
+              {/* APPLICATION REVIEW */}
               <section className="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
                 <h3 className="mb-4 font-bold text-slate-900">
                   Application Review
@@ -1408,6 +1527,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                     <select
                       value={newStatus}
                       onChange={(event) => setNewStatus(event.target.value)}
+                      disabled={saving}
                       className={inputClass}
                     >
                       {STATUSES.map((status) => (
@@ -1418,11 +1538,90 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                     </select>
                   </Field>
 
+                  {/* Student admission fields appear only on approval */}
+                  {newStatus === "Approved" && (
+                    <div className="space-y-4 rounded-xl border border-emerald-200 bg-white p-4">
+                      <div>
+                        <h4 className="font-bold text-emerald-800">
+                          Student Admission Details
+                        </h4>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Approval ke baad student automatically Student
+                          Management mein add hoga.
+                        </p>
+                      </div>
+
+                      {linkedStudent ? (
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                          <div className="flex items-center gap-2 font-semibold text-emerald-800">
+                            <CheckCircle2 size={18} />
+                            Student Already Created
+                          </div>
+
+                          <p className="mt-2 break-all text-sm text-emerald-700">
+                            Student ID: {getLinkedStudentId(selected)}
+                          </p>
+
+                          <p className="mt-1 text-xs text-emerald-700">
+                            Is application ke liye dobara Student create nahi
+                            hoga.
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <Field label="Roll Number">
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              required
+                              value={rollNo}
+                              onChange={(event) =>
+                                setRollNo(event.target.value)
+                              }
+                              disabled={saving}
+                              placeholder="Enter student roll number"
+                              className={inputClass}
+                            />
+                          </Field>
+
+                          <Field label="Section">
+                            <input
+                              type="text"
+                              required
+                              value={section}
+                              onChange={(event) =>
+                                setSection(event.target.value)
+                              }
+                              disabled={saving}
+                              placeholder="Example: A"
+                              maxLength={20}
+                              className={inputClass}
+                            />
+                          </Field>
+
+                          <div className="rounded-lg border border-blue-100 bg-blue-50 p-3">
+                            <p className="text-sm font-semibold text-blue-800">
+                              Admission Number
+                            </p>
+                            <p className="mt-1 text-sm text-blue-700">
+                              Automatically generated by backend.
+                            </p>
+                            <p className="mt-1 text-xs text-blue-600">
+                              Expected format: AMA-2027-0001
+                            </p>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
                   <Field label="Admin Remarks">
                     <textarea
                       rows={3}
                       value={remarks}
                       onChange={(event) => setRemarks(event.target.value)}
+                      disabled={saving}
                       placeholder="Enter review remarks..."
                       className={inputClass}
                     />
@@ -1432,7 +1631,8 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                     <button
                       type="button"
                       onClick={() => setSelected(null)}
-                      className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                      disabled={saving}
+                      className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                     >
                       Close
                     </button>
@@ -1441,10 +1641,25 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                       type="button"
                       onClick={updateApplication}
                       disabled={saving}
-                      className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60"
+                      className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 ${
+                        newStatus === "Approved"
+                          ? "bg-emerald-700 hover:bg-emerald-800"
+                          : "bg-blue-700 hover:bg-blue-800"
+                      }`}
                     >
-                      <Save size={16} />
-                      {saving ? "Saving..." : "Save Review"}
+                      {saving ? (
+                        <RefreshCw size={16} className="animate-spin" />
+                      ) : (
+                        <Save size={16} />
+                      )}
+
+                      {saving
+                        ? "Processing..."
+                        : newStatus === "Approved" && !linkedStudent
+                          ? "Approve & Add Student"
+                          : newStatus === "Approved" && linkedStudent
+                            ? "Save Approval"
+                            : "Save Review"}
                     </button>
                   </div>
                 </div>
