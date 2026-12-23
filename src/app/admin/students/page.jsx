@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
-  Filter,
   Eye,
   Pencil,
   Trash2,
@@ -16,19 +15,57 @@ import {
   IndianRupee,
 } from "lucide-react";
 
+// ==========================================
+// API CONFIGURATION
+// ==========================================
+
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "https://schoolnb.onrender.com"
+  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api"
 ).replace(/\/+$/, "");
 
 const API_ROOT = API_BASE.endsWith("/api")
   ? API_BASE
   : `${API_BASE}/api`;
 
+// ==========================================
+// RESPONSE HELPERS
+// ==========================================
+
+function getStudentsFromResponse(data) {
+  if (Array.isArray(data?.students)) {
+    return data.students;
+  }
+
+  if (Array.isArray(data?.data?.students)) {
+    return data.data.students;
+  }
+
+  if (Array.isArray(data?.data)) {
+    return data.data;
+  }
+
+  if (Array.isArray(data?.results)) {
+    return data.results;
+  }
+
+  return [];
+}
+
+function normalizeSession(value) {
+  return String(value || "").trim();
+}
+
+// ==========================================
+// MAIN COMPONENT
+// ==========================================
+
 export default function StudentsPage() {
   const router = useRouter();
 
   const [students, setStudents] = useState([]);
   const [sessions, setSessions] = useState([]);
+
+  // All Sessions default rakha hai
   const [selectedSession, setSelectedSession] = useState("");
 
   const [search, setSearch] = useState("");
@@ -37,122 +74,179 @@ export default function StudentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Load admission sessions
-  useEffect(() => {
-    const loadSessions = async () => {
-      try {
-        const [sessionsResponse, currentResponse] = await Promise.all([
-          fetch(`${API_ROOT}/sessions`, { cache: "no-store" }),
-          fetch(`${API_ROOT}/sessions/current`, { cache: "no-store" }),
-        ]);
+  // ==========================================
+  // LOAD SESSIONS
+  // ==========================================
 
-        const sessionsData = await sessionsResponse.json();
-        const currentData = await currentResponse.json();
+  const loadSessions = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_ROOT}/sessions`, {
+        cache: "no-store",
+      });
 
-        const sessionList = Array.isArray(sessionsData.sessions)
-          ? sessionsData.sessions
+      if (!response.ok) {
+        throw new Error("Sessions load nahi hue.");
+      }
+
+      const data = await response.json();
+
+      const sessionList = Array.isArray(data.sessions)
+        ? data.sessions
+        : Array.isArray(data.data?.sessions)
+          ? data.data.sessions
           : [];
 
-        setSessions(sessionList);
-
-        const currentSession =
-          currentData?.session?.name ||
-          sessionList.find((item) => item.isCurrent)?.name ||
-          "";
-
-        if (currentSession) {
-          setSelectedSession(currentSession);
-        }
-      } catch (err) {
-        console.error("Session loading error:", err);
-      }
-    };
-
-    loadSessions();
+      setSessions(sessionList);
+    } catch (err) {
+      console.error("SESSION LOADING ERROR:", err);
+    }
   }, []);
 
-  // Load all students
+  // ==========================================
+  // LOAD ALL STUDENTS
+  // ==========================================
+
   const loadStudents = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
       const response = await fetch(`${API_ROOT}/students`, {
+        method: "GET",
         cache: "no-store",
+        headers: {
+          Accept: "application/json",
+        },
       });
+
+      const contentType = response.headers.get("content-type") || "";
+
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          "Backend ne JSON response nahi diya. API URL aur backend route check karein."
+        );
+      }
 
       const data = await response.json();
 
-      if (!response.ok || !data.success) {
+      console.log("STUDENTS API URL:", `${API_ROOT}/students`);
+      console.log("STUDENTS API STATUS:", response.status);
+      console.log("STUDENTS API RESPONSE:", data);
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || `Students API Error: ${response.status}`
+        );
+      }
+
+      if (data.success === false) {
         throw new Error(data.message || "Students load nahi hue.");
       }
 
-      setStudents(Array.isArray(data.students) ? data.students : []);
+      const studentList = getStudentsFromResponse(data);
+
+      setStudents(studentList);
     } catch (err) {
+      console.error("LOAD STUDENTS ERROR:", err);
       setError(err.message || "Backend se connection nahi ho raha.");
+      setStudents([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    loadStudents();
-  }, [loadStudents]);
+  // ==========================================
+  // INITIAL LOAD
+  // ==========================================
 
-  // Session options from API and student records
+  useEffect(() => {
+    loadSessions();
+    loadStudents();
+  }, [loadSessions, loadStudents]);
+
+  // ==========================================
+  // SESSION OPTIONS
+  // ==========================================
+
   const sessionOptions = useMemo(() => {
     const names = [
       ...sessions.map((session) => session.name),
       ...students.map((student) => student.session),
-    ].filter(Boolean);
+    ]
+      .map(normalizeSession)
+      .filter(Boolean);
 
-    return [...new Set(names)].sort();
+    return [...new Set(names)].sort((a, b) =>
+      b.localeCompare(a, undefined, { numeric: true })
+    );
   }, [sessions, students]);
 
-  // Class options
-  const classes = useMemo(
-    () => [
+  // ==========================================
+  // CLASS OPTIONS
+  // ==========================================
+
+  const classes = useMemo(() => {
+    return [
       ...new Set(
         students
           .map((student) => student.className)
           .filter(Boolean)
       ),
-    ].sort(),
-    [students]
-  );
+    ].sort();
+  }, [students]);
 
-  // Filter students
+  // ==========================================
+  // FILTER STUDENTS
+  // ==========================================
+
   const filteredStudents = useMemo(() => {
     const term = search.trim().toLowerCase();
 
     return students.filter((student) => {
-      const name =
-        `${student.firstName || ""} ${student.lastName || ""}`
-          .trim()
-          .toLowerCase();
+      const name = [
+        student.firstName,
+        student.middleName,
+        student.lastName,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      const admissionNo = String(student.admissionNo || "").toLowerCase();
+      const phone = String(student.phone || "").toLowerCase();
+      const rollNo = String(student.rollNo || "").toLowerCase();
 
       const matchesSearch =
         !term ||
         name.includes(term) ||
-        String(student.admissionNo || "").toLowerCase().includes(term) ||
-        String(student.phone || "").toLowerCase().includes(term);
+        admissionNo.includes(term) ||
+        phone.includes(term) ||
+        rollNo.includes(term);
 
       const matchesClass =
         selectedClass === "All Classes" ||
         student.className === selectedClass;
 
+      // Empty session = All Sessions
       const matchesSession =
         !selectedSession ||
-        student.session === selectedSession;
+        normalizeSession(student.session) === selectedSession;
 
       return matchesSearch && matchesClass && matchesSession;
     });
   }, [students, search, selectedClass, selectedSession]);
 
-  // Delete student
+  // ==========================================
+  // DELETE STUDENT
+  // ==========================================
+
   const deleteStudent = async (student) => {
-    const name =
-      `${student.firstName || ""} ${student.lastName || ""}`.trim();
+    const name = [
+      student.firstName,
+      student.lastName,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const confirmed = window.confirm(
       `Kya aap ${name || student.admissionNo} ka student record delete karna chahte hain?`
@@ -163,7 +257,12 @@ export default function StudentsPage() {
     try {
       const response = await fetch(
         `${API_ROOT}/students/${student._id}`,
-        { method: "DELETE" }
+        {
+          method: "DELETE",
+          headers: {
+            Accept: "application/json",
+          },
+        }
       );
 
       const data = await response.json();
@@ -175,12 +274,17 @@ export default function StudentsPage() {
       setStudents((current) =>
         current.filter((item) => item._id !== student._id)
       );
+
+      window.alert("Student successfully delete ho gaya.");
     } catch (err) {
       window.alert(err.message || "Student delete nahi hua.");
     }
   };
 
-  // Open fee collection with selected student details
+  // ==========================================
+  // COLLECT FEE
+  // ==========================================
+
   const openCollectFee = (student) => {
     const params = new URLSearchParams();
 
@@ -190,9 +294,28 @@ export default function StudentsPage() {
     router.push(`/admin/fees/collect?${params.toString()}`);
   };
 
+  // ==========================================
+  // STUDENT NAME
+  // ==========================================
+
+  const getStudentName = (student) => {
+    return [
+      student.firstName,
+      student.middleName,
+      student.lastName,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+
+  // ==========================================
+  // UI
+  // ==========================================
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+
+      {/* HEADER */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-black text-slate-800">
@@ -213,24 +336,43 @@ export default function StudentsPage() {
         </Link>
       </div>
 
-      {/* Search and Filters */}
+      {/* SUMMARY */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-slate-500">Total Students</p>
+          <p className="mt-2 text-3xl font-black text-slate-800">
+            {students.length}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-slate-500">Active Students</p>
+          <p className="mt-2 text-3xl font-black text-emerald-600">
+            {students.filter((student) => student.status === "Active").length}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-slate-500">Showing Students</p>
+          <p className="mt-2 text-3xl font-black text-blue-600">
+            {filteredStudents.length}
+          </p>
+        </div>
+      </div>
+
+      {/* FILTERS */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="grid gap-4 md:grid-cols-4">
 
-          {/* Admission Session */}
+          {/* SESSION */}
           <select
             value={selectedSession}
-            onChange={(event) => setSelectedSession(event.target.value)}
+            onChange={(event) =>
+              setSelectedSession(event.target.value)
+            }
             className="rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           >
             <option value="">All Sessions</option>
-
-            {selectedSession &&
-              !sessionOptions.includes(selectedSession) && (
-                <option value={selectedSession}>
-                  {selectedSession}
-                </option>
-              )}
 
             {sessionOptions.map((session) => (
               <option key={session} value={session}>
@@ -239,7 +381,7 @@ export default function StudentsPage() {
             ))}
           </select>
 
-          {/* Search */}
+          {/* SEARCH */}
           <div className="relative">
             <Search
               className="absolute left-4 top-3.5 text-slate-400"
@@ -250,15 +392,17 @@ export default function StudentsPage() {
               type="text"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search student, admission no. or phone..."
+              placeholder="Search name, admission no, phone..."
               className="w-full rounded-xl border border-slate-200 py-3 pl-11 pr-4 outline-none focus:border-emerald-500"
             />
           </div>
 
-          {/* Class */}
+          {/* CLASS */}
           <select
             value={selectedClass}
-            onChange={(event) => setSelectedClass(event.target.value)}
+            onChange={(event) =>
+              setSelectedClass(event.target.value)
+            }
             className="rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
           >
             <option value="All Classes">All Classes</option>
@@ -270,10 +414,13 @@ export default function StudentsPage() {
             ))}
           </select>
 
-          {/* Refresh */}
+          {/* REFRESH */}
           <button
             type="button"
-            onClick={loadStudents}
+            onClick={() => {
+              loadStudents();
+              loadSessions();
+            }}
             disabled={loading}
             className="flex items-center justify-center gap-2 rounded-xl bg-slate-800 py-3 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
           >
@@ -286,12 +433,12 @@ export default function StudentsPage() {
         </div>
       </div>
 
-      {/* Error */}
+      {/* ERROR */}
       {error && (
         <div className="flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-red-700">
           <AlertCircle size={20} className="mt-0.5 shrink-0" />
 
-          <div>
+          <div className="flex-1">
             <p className="font-semibold">
               Students load nahi hue
             </p>
@@ -309,9 +456,11 @@ export default function StudentsPage() {
         </div>
       )}
 
-      {/* Students Table */}
+      {/* STUDENTS TABLE */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b px-6 py-4">
+
+        {/* TABLE HEADER */}
+        <div className="flex flex-col justify-between gap-2 border-b px-6 py-4 sm:flex-row sm:items-center">
           <div>
             <p className="font-semibold text-slate-700">
               {loading
@@ -319,11 +468,11 @@ export default function StudentsPage() {
                 : `${filteredStudents.length} student(s) found`}
             </p>
 
-            {selectedSession && (
-              <p className="mt-1 text-xs text-slate-500">
-                Session: {selectedSession}
-              </p>
-            )}
+            <p className="mt-1 text-xs text-slate-500">
+              {selectedSession
+                ? `Session: ${selectedSession}`
+                : "Showing all academic sessions"}
+            </p>
           </div>
 
           {loading && (
@@ -334,14 +483,17 @@ export default function StudentsPage() {
           )}
         </div>
 
+        {/* TABLE */}
         <div className="overflow-x-auto">
           <table className="min-w-full">
             <thead className="bg-slate-100">
               <tr>
                 <th className="px-6 py-4 text-left">Admission No</th>
+                <th className="px-6 py-4 text-left">Roll No</th>
                 <th className="px-6 py-4 text-left">Student Name</th>
                 <th className="px-6 py-4 text-left">Class</th>
                 <th className="px-6 py-4 text-left">Section</th>
+                <th className="px-6 py-4 text-left">Session</th>
                 <th className="px-6 py-4 text-left">Phone</th>
                 <th className="px-6 py-4 text-left">Status</th>
                 <th className="px-6 py-4 text-center">Action</th>
@@ -349,22 +501,26 @@ export default function StudentsPage() {
             </thead>
 
             <tbody>
-              {!loading && !error && filteredStudents.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-6 py-12 text-center text-slate-500"
-                  >
-                    {students.length === 0
-                      ? "Backend mein abhi koi student saved nahi hai. Add Student par click karke student add karein."
-                      : "Selected session, search ya class se matching student nahi mila."}
-                  </td>
-                </tr>
-              )}
 
+              {/* EMPTY STATE */}
+              {!loading &&
+                !error &&
+                filteredStudents.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className="px-6 py-12 text-center text-slate-500"
+                    >
+                      {students.length === 0
+                        ? "Backend se koi student record nahi mila. API response aur database check karein."
+                        : "Selected filters se matching student nahi mila."}
+                    </td>
+                  </tr>
+                )}
+
+              {/* STUDENT ROWS */}
               {filteredStudents.map((student) => {
-                const name =
-                  `${student.firstName || ""} ${student.lastName || ""}`.trim();
+                const name = getStudentName(student);
 
                 return (
                   <tr
@@ -376,6 +532,10 @@ export default function StudentsPage() {
                     </td>
 
                     <td className="px-6 py-4">
+                      {student.rollNo ?? "--"}
+                    </td>
+
+                    <td className="px-6 py-4 font-medium">
                       {name || "--"}
                     </td>
 
@@ -385,6 +545,10 @@ export default function StudentsPage() {
 
                     <td className="px-6 py-4">
                       {student.section || "--"}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      {student.session || "--"}
                     </td>
 
                     <td className="px-6 py-4">
@@ -406,7 +570,7 @@ export default function StudentsPage() {
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-2">
 
-                        {/* View Attendance */}
+                        {/* VIEW ATTENDANCE */}
                         <button
                           type="button"
                           title="View Attendance"
@@ -420,7 +584,7 @@ export default function StudentsPage() {
                           <Eye size={18} />
                         </button>
 
-                        {/* Edit Student */}
+                        {/* EDIT */}
                         <button
                           type="button"
                           title="Edit Student"
@@ -434,7 +598,7 @@ export default function StudentsPage() {
                           <Pencil size={18} />
                         </button>
 
-                        {/* Collect Fee */}
+                        {/* COLLECT FEE */}
                         <button
                           type="button"
                           title="Collect Fee"
@@ -444,7 +608,7 @@ export default function StudentsPage() {
                           <IndianRupee size={18} />
                         </button>
 
-                        {/* Delete Student */}
+                        {/* DELETE */}
                         <button
                           type="button"
                           title="Delete Student"
