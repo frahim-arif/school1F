@@ -188,8 +188,6 @@ function isStudentCreated(application) {
   return Boolean(application?.studentRecord?._id);
 }
 
-function StatusBadge" se lekar "export default" se theek pehle tak
-// ka poora hissa neeche wale code se replace karein
 function StatusBadge({ status }) {
   const current = status || "Pending";
   return (
@@ -342,7 +340,7 @@ function ApplicationTable({ applications, onView, loading }) {
                   <button
                     type="button"
                     onClick={() => onView(app)}
-                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 font-semibold text-teal-800 ring-1 ring-teal-700/25 hover:bg-teal-800 hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-xl px-3 py-2 font-semibold text-teal-800 ring-1 ring-teal-700/25 hover:bg-teal-800 hover:text-white"
                   >
                     <Eye size={15} />
                     View
@@ -830,7 +828,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               type="button"
               onClick={exportCSV}
               disabled={!applications.length || loading}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-teal-950 transition hover:bg-amber-300 disabled:opacity-50"
             >
               <Download size={16} />
               Export CSV
@@ -841,7 +839,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
           >
             <RefreshCw
               size={16}
@@ -919,7 +917,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
             />
           </div>
 
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
             <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-5 sm:flex-row sm:items-center">
               <div>
                 <h2 className="font-bold text-slate-900">
@@ -947,7 +945,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
       {/* APPLICATION LISTS */}
       {["applications", "review", "approved", "rejected"].includes(mode) && (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
           <div className="border-b border-slate-200 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
               <div className="relative xl:col-span-2">
@@ -1024,7 +1022,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Reset Filters
                 </button>
@@ -1068,7 +1066,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                     page: current.page - 1,
                   }))
                 }
-                className="rounded-lg border border-slate-300 p-2 transition hover:bg-slate-100 disabled:opacity-40"
+                className="rounded-xl border border-slate-300 p-2 transition hover:bg-slate-100 disabled:opacity-40"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -1088,7 +1086,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                     page: current.page + 1,
                   }))
                 }
-                className="rounded-lg border border-slate-300 p-2 transition hover:bg-slate-100 disabled:opacity-40"
+                className="rounded-xl border border-slate-300 p-2 transition hover:bg-slate-100 disabled:opacity-40"
               >
                 <ChevronRight size={18} />
               </button>
@@ -1101,7 +1099,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
       {mode === "settings" && (
         <form
           onSubmit={saveSettings}
-          className="max-w-5xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+          className="max-w-5xl rounded-2xl border-t-4 border-teal-800 bg-white p-5 ring-1 ring-slate-200 sm:p-7"
         >
           <div className="mb-6 flex items-center gap-3 border-b border-slate-100 pb-5">
             <div className="rounded-xl bg-teal-50 p-3 text-teal-700">
@@ -1184,7 +1182,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                 <button
                   type="button"
                   onClick={addClass}
-                  className="shrink-0 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800"
+                  className="shrink-0 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800"
                 >
                   Add Class
                 </button>
@@ -1195,7 +1193,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               {settings.allowedClasses.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700"
+                  className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1.5 text-sm font-semibold text-teal-900 ring-1 ring-teal-700/20"
                 >
                   {item}
                   <button
@@ -1239,7 +1237,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
             >
               <Save size={17} />
               {saving ? "Saving..." : "Save Settings"}
@@ -1251,9 +1249,9 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
       {/* REPORTS */}
       {mode === "reports" && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border-t-4 border-teal-800 bg-white p-5 ring-1 ring-slate-200">
             <div className="mb-5 flex items-center gap-3">
-              <div className="rounded-lg bg-teal-50 p-2 text-teal-700">
+              <div className="rounded-xl bg-teal-50 p-2 text-teal-700">
                 <BarChart3 size={21} />
               </div>
               <h2 className="font-bold text-slate-900">
@@ -1269,7 +1267,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                   (report.byStatus || report.statusCounts).map((item) => (
                     <div
                       key={item._id || item.status}
-                      className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
+                      className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3"
                     >
                       <StatusBadge status={item._id || item.status} />
                       <span className="font-bold text-slate-900">
@@ -1286,9 +1284,9 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
             )}
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border-t-4 border-teal-800 bg-white p-5 ring-1 ring-slate-200">
             <div className="mb-5 flex items-center gap-3">
-              <div className="rounded-lg bg-indigo-50 p-2 text-indigo-700">
+              <div className="rounded-xl bg-indigo-50 p-2 text-indigo-700">
                 <GraduationCap size={22} />
               </div>
               <h2 className="font-bold text-slate-900">
@@ -1304,7 +1302,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                   (report.byClass || report.classCounts).map((item) => (
                     <div
                       key={item._id || item.className}
-                      className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
+                      className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3"
                     >
                       <span className="text-sm font-medium text-slate-700">
                         {item._id || item.className || "Unspecified"}
@@ -1328,7 +1326,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
       {/* APPLICATION DETAILS AND REVIEW */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 sm:p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-teal-950/70 backdrop-blur-sm p-3 sm:p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget && !saving) {
               setSelected(null);
@@ -1336,12 +1334,12 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
           }}
         >
           <div className="my-auto max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white p-5">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b-4 border-amber-400 bg-teal-950 p-5">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="font-serif text-xl font-bold text-white">
                   Application Details
                 </h2>
-                <p className="mt-1 break-all text-sm text-slate-500">
+                <p className="mt-1 break-all text-sm text-teal-100">
                   {getApplicationNumber(selected)}
                 </p>
               </div>
@@ -1350,7 +1348,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                 type="button"
                 onClick={() => !saving && setSelected(null)}
                 disabled={saving}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
+                className="rounded-full p-2 text-white transition hover:bg-white/15 disabled:opacity-50"
                 aria-label="Close"
               >
                 <X size={21} />
@@ -1360,10 +1358,10 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
             <div className="space-y-7 p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Student
                   </p>
-                  <h3 className="mt-1 text-xl font-bold text-slate-900">
+                  <h3 className="mt-1 font-serif text-2xl font-bold text-teal-950">
                     {getStudentName(selected)}
                   </h3>
                 </div>
@@ -1371,12 +1369,12 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               </div>
 
               <section>
-                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                <h3 className="mb-3 flex items-center gap-2 border-b-2 border-teal-800/20 pb-2 font-serif text-lg font-bold text-teal-950">
                   <UserRound size={18} className="text-teal-700" />
                   Student Information
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-x-6 sm:grid-cols-2">
                   <DetailCard
                     icon={UserRound}
                     label="First Name"
@@ -1416,12 +1414,12 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               </section>
 
               <section>
-                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                <h3 className="mb-3 flex items-center gap-2 border-b-2 border-teal-800/20 pb-2 font-serif text-lg font-bold text-teal-950">
                   <School size={18} className="text-teal-700" />
                   Admission Information
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-x-6 sm:grid-cols-2">
                   <DetailCard
                     icon={GraduationCap}
                     label="Class Applying For"
@@ -1451,12 +1449,12 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               </section>
 
               <section>
-                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                <h3 className="mb-3 flex items-center gap-2 border-b-2 border-teal-800/20 pb-2 font-serif text-lg font-bold text-teal-950">
                   <Users size={18} className="text-teal-700" />
                   Parent / Guardian Information
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-x-6 sm:grid-cols-2">
                   <DetailCard
                     icon={UserRound}
                     label="Father's Name"
@@ -1496,12 +1494,12 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               </section>
 
               <section>
-                <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
+                <h3 className="mb-3 flex items-center gap-2 border-b-2 border-teal-800/20 pb-2 font-serif text-lg font-bold text-teal-950">
                   <MapPin size={18} className="text-teal-700" />
                   Address Information
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-x-6 sm:grid-cols-2">
                   <DetailCard
                     icon={MapPin}
                     label="Address"
@@ -1536,7 +1534,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               </section>
 
               {/* APPLICATION REVIEW */}
-              <section className="rounded-xl border border-teal-100 bg-teal-50/50 p-4">
+              <section className="rounded-2xl border border-teal-200 bg-teal-50 p-4 sm:p-5">
                 <h3 className="mb-4 font-bold text-slate-900">
                   Application Review
                 </h3>
@@ -1571,7 +1569,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                       </div>
 
                       {linkedStudent && selected.studentRecord?.admissionNo ? (
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
                           <div className="flex items-center gap-2 font-semibold text-emerald-800">
                             <CheckCircle2 size={18} />
                             Student Already Created
@@ -1619,7 +1617,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                             />
                           </Field>
 
-                          <div className="rounded-lg border border-teal-100 bg-teal-50 p-3">
+                          <div className="rounded-xl border border-teal-100 bg-teal-50 p-3">
                             <p className="text-sm font-semibold text-teal-800">
                               Admission Number
                             </p>
@@ -1651,7 +1649,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                       type="button"
                       onClick={() => setSelected(null)}
                       disabled={saving}
-                      className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                      className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                     >
                       Close
                     </button>
@@ -1660,7 +1658,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                       type="button"
                       onClick={updateApplication}
                       disabled={saving}
-                      className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 ${
+                      className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 ${
                         newStatus === "Approved"
                           ? "bg-emerald-700 hover:bg-emerald-800"
                           : "bg-teal-700 hover:bg-teal-800"
