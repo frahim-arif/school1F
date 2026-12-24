@@ -46,10 +46,10 @@ const CLASSES = [
 const STATUSES = ["Pending", "Under Review", "Approved", "Rejected"];
 
 const STATUS_COLORS = {
-  Pending: "bg-amber-100 text-amber-800 border-amber-200",
-  "Under Review": "bg-blue-100 text-blue-800 border-blue-200",
-  Approved: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  Rejected: "bg-red-100 text-red-800 border-red-200",
+  Pending: "bg-amber-50 text-amber-800 ring-amber-600/25",
+  "Under Review": "bg-sky-50 text-sky-800 ring-sky-600/25",
+  Approved: "bg-emerald-50 text-emerald-800 ring-emerald-600/25",
+  Rejected: "bg-rose-50 text-rose-800 ring-rose-600/25",
 };
 
 const EMPTY_SETTINGS = {
@@ -62,7 +62,7 @@ const EMPTY_SETTINGS = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-4 focus:ring-teal-600/10";
 
 async function apiRequest(path, options = {}) {
   const token =
@@ -188,51 +188,41 @@ function isStudentCreated(application) {
   return Boolean(application?.studentRecord?._id);
 }
 
+function StatusBadge" se lekar "export default" se theek pehle tak
+// ka poora hissa neeche wale code se replace karein
 function StatusBadge({ status }) {
-  const currentStatus = status || "Pending";
-
+  const current = status || "Pending";
   return (
     <span
-      className={`inline-flex whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${
-        STATUS_COLORS[currentStatus] ||
-        "border-slate-200 bg-slate-100 text-slate-700"
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
+        STATUS_COLORS[current] || "bg-slate-100 text-slate-700 ring-slate-300"
       }`}
     >
-      {currentStatus}
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      {current}
     </span>
   );
 }
 
 function StatCard({ title, value, icon: Icon, color, description }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">
-            {value ?? 0}
-          </p>
-          {description && (
-            <p className="mt-1 text-xs text-slate-400">{description}</p>
-          )}
-        </div>
-
-        <div className={`shrink-0 rounded-xl p-3 ${color}`}>
-          <Icon size={24} />
-        </div>
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200 sm:p-5">
+      <div className={`mb-4 inline-flex rounded-xl p-2.5 ${color}`}>
+        <Icon size={20} />
       </div>
+      <p className="text-3xl font-bold tabular-nums text-slate-900">{value ?? 0}</p>
+      <p className="mt-1 text-sm font-semibold text-slate-700">{title}</p>
+      {description && <p className="text-xs text-slate-500">{description}</p>}
     </div>
   );
 }
 
 function SectionHeader({ title, description, children }) {
   return (
-    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border-b-4 border-amber-400 bg-teal-950 p-5 sm:flex-row sm:items-center sm:p-7">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          {title}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
+        <h1 className="font-serif text-2xl font-bold text-white sm:text-3xl">{title}</h1>
+        <p className="mt-1 text-sm text-teal-100">{description}</p>
       </div>
       {children}
     </div>
@@ -242,9 +232,7 @@ function SectionHeader({ title, description, children }) {
 function Field({ label, children }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-700">
-        {label}
-      </span>
+      <span className="mb-1.5 block text-sm font-semibold text-slate-700">{label}</span>
       {children}
     </label>
   );
@@ -252,27 +240,29 @@ function Field({ label, children }) {
 
 function DetailCard({ icon: Icon, label, value }) {
   return (
-    <div className="flex min-w-0 gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-      <div className="mt-0.5 shrink-0 text-slate-400">
-        <Icon size={18} />
-      </div>
+    <div className="flex min-w-0 gap-3 border-b border-slate-100 py-2.5">
+      <Icon size={17} className="mt-0.5 shrink-0 text-teal-700" />
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          {label}
-        </p>
-        <p className="mt-1 break-words text-sm font-medium text-slate-900">
-          {value || "—"}
-        </p>
+        <p className="text-xs text-slate-500">{label}</p>
+        <p className="break-words text-sm font-semibold text-slate-900">{value || "—"}</p>
       </div>
     </div>
+  );
+}
+
+function Avatar({ name }) {
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-100 font-serif font-bold text-teal-900">
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
   );
 }
 
 function ApplicationTable({ applications, onView, loading }) {
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-slate-500">
-        <RefreshCw className="mb-3 animate-spin" size={28} />
+      <div className="flex flex-col items-center p-12 text-slate-500">
+        <RefreshCw className="mb-3 animate-spin text-teal-700" size={28} />
         <p className="text-sm">Loading applications...</p>
       </div>
     );
@@ -291,72 +281,79 @@ function ApplicationTable({ applications, onView, loading }) {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th className="px-5 py-4">Application No.</th>
-            <th className="px-5 py-4">Student</th>
-            <th className="px-5 py-4">Class</th>
-            <th className="px-5 py-4">Session</th>
-            <th className="px-5 py-4">Submitted</th>
-            <th className="px-5 py-4">Status</th>
-            <th className="px-5 py-4">Action</th>
-          </tr>
-        </thead>
-
-        <tbody className="divide-y divide-slate-100">
-          {applications.map((application) => (
-            <tr
-              key={application._id || application.applicationNumber}
-              className="transition hover:bg-slate-50"
+    <>
+      {/* Mobile: cards */}
+      <ul className="divide-y divide-slate-100 md:hidden">
+        {applications.map((app) => (
+          <li key={app._id || app.applicationNumber}>
+            <button
+              type="button"
+              onClick={() => onView(app)}
+              className="flex w-full items-center gap-3 p-4 text-left active:bg-teal-50"
             >
-              <td className="px-5 py-4 font-semibold text-slate-800">
-                <span className="whitespace-nowrap">
-                  {getApplicationNumber(application)}
+              <Avatar name={getStudentName(app)} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-slate-900">
+                  {getStudentName(app)}
                 </span>
-              </td>
+                <span className="block text-xs text-slate-500">
+                  Class {getClassName(app)}, {formatDate(app.createdAt)}
+                </span>
+              </span>
+              <StatusBadge status={app.status} />
+            </button>
+          </li>
+        ))}
+      </ul>
 
-              <td className="px-5 py-4">
-                <p className="font-semibold text-slate-800">
-                  {getStudentName(application)}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  DOB: {formatDate(application?.student?.dateOfBirth)}
-                </p>
-              </td>
-
-              <td className="px-5 py-4 font-medium text-slate-700">
-                {getClassName(application)}
-              </td>
-
-              <td className="px-5 py-4">
-                {application.academicSession || "—"}
-              </td>
-
-              <td className="px-5 py-4 whitespace-nowrap">
-                {formatDate(application.createdAt)}
-              </td>
-
-              <td className="px-5 py-4">
-                <StatusBadge status={application.status} />
-              </td>
-
-              <td className="px-5 py-4">
-                <button
-                  type="button"
-                  onClick={() => onView(application)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  <Eye size={15} />
-                  View
-                </button>
-              </td>
+      {/* Desktop: table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[820px] text-left text-sm">
+          <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+            <tr>
+              {["Student", "Application no.", "Class", "Session", "Submitted", "Status"].map((h) => (
+                <th key={h} className="px-5 py-3 font-semibold">{h}</th>
+              ))}
+              <th className="px-5 py-3"><span className="sr-only">Action</span></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {applications.map((app) => (
+              <tr key={app._id || app.applicationNumber} className="hover:bg-teal-50/50">
+                <td className="px-5 py-3.5">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={getStudentName(app)} />
+                    <div>
+                      <p className="font-semibold text-slate-900">{getStudentName(app)}</p>
+                      <p className="text-xs text-slate-500">
+                        DOB: {formatDate(app.student?.dateOfBirth)}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td className="whitespace-nowrap px-5 py-3.5 tabular-nums text-slate-600">
+                  {getApplicationNumber(app)}
+                </td>
+                <td className="px-5 py-3.5 font-semibold">{getClassName(app)}</td>
+                <td className="px-5 py-3.5">{app.academicSession || "—"}</td>
+                <td className="whitespace-nowrap px-5 py-3.5">{formatDate(app.createdAt)}</td>
+                <td className="px-5 py-3.5"><StatusBadge status={app.status} /></td>
+                <td className="px-5 py-3.5 text-right">
+                  <button
+                    type="button"
+                    onClick={() => onView(app)}
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 font-semibold text-teal-800 ring-1 ring-teal-700/25 hover:bg-teal-800 hover:text-white"
+                  >
+                    <Eye size={15} />
+                    View
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -825,7 +822,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
   const linkedStudent = isStudentCreated(selected);
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+    <main className="min-h-screen bg-slate-100/70 p-4 sm:p-6 lg:p-8">
       <SectionHeader title={title} description={description}>
         <div className="flex flex-wrap items-center gap-2">
           {["applications", "review", "approved", "rejected"].includes(mode) && (
@@ -880,12 +877,12 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
       {/* DASHBOARD */}
       {mode === "dashboard" && (
         <>
-          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
             <StatCard
               title="Total Applications"
               value={stat(["total", "totalApplications", "all"])}
               icon={Users}
-              color="bg-blue-50 text-blue-700"
+              color="bg-teal-50 text-teal-700"
               description="All submitted forms"
             />
 
@@ -1039,7 +1036,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-semibold text-blue-700 hover:underline"
+                  className="text-xs font-semibold text-teal-700 hover:underline"
                 >
                   Clear all filters
                 </button>
@@ -1107,7 +1104,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
           className="max-w-5xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         >
           <div className="mb-6 flex items-center gap-3 border-b border-slate-100 pb-5">
-            <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
+            <div className="rounded-xl bg-teal-50 p-3 text-teal-700">
               <Settings size={23} />
             </div>
             <div>
@@ -1187,7 +1184,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                 <button
                   type="button"
                   onClick={addClass}
-                  className="shrink-0 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800"
+                  className="shrink-0 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800"
                 >
                   Add Class
                 </button>
@@ -1242,7 +1239,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
             >
               <Save size={17} />
               {saving ? "Saving..." : "Save Settings"}
@@ -1256,7 +1253,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-5 flex items-center gap-3">
-              <div className="rounded-lg bg-blue-50 p-2 text-blue-700">
+              <div className="rounded-lg bg-teal-50 p-2 text-teal-700">
                 <BarChart3 size={21} />
               </div>
               <h2 className="font-bold text-slate-900">
@@ -1375,7 +1372,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
               <section>
                 <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
-                  <UserRound size={18} className="text-blue-700" />
+                  <UserRound size={18} className="text-teal-700" />
                   Student Information
                 </h3>
 
@@ -1420,7 +1417,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
               <section>
                 <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
-                  <School size={18} className="text-blue-700" />
+                  <School size={18} className="text-teal-700" />
                   Admission Information
                 </h3>
 
@@ -1455,7 +1452,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
               <section>
                 <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
-                  <Users size={18} className="text-blue-700" />
+                  <Users size={18} className="text-teal-700" />
                   Parent / Guardian Information
                 </h3>
 
@@ -1500,7 +1497,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
 
               <section>
                 <h3 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
-                  <MapPin size={18} className="text-blue-700" />
+                  <MapPin size={18} className="text-teal-700" />
                   Address Information
                 </h3>
 
@@ -1539,7 +1536,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
               </section>
 
               {/* APPLICATION REVIEW */}
-              <section className="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+              <section className="rounded-xl border border-teal-100 bg-teal-50/50 p-4">
                 <h3 className="mb-4 font-bold text-slate-900">
                   Application Review
                 </h3>
@@ -1622,14 +1619,14 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                             />
                           </Field>
 
-                          <div className="rounded-lg border border-blue-100 bg-blue-50 p-3">
-                            <p className="text-sm font-semibold text-blue-800">
+                          <div className="rounded-lg border border-teal-100 bg-teal-50 p-3">
+                            <p className="text-sm font-semibold text-teal-800">
                               Admission Number
                             </p>
-                            <p className="mt-1 text-sm text-blue-700">
+                            <p className="mt-1 text-sm text-teal-700">
                               Automatically generated by backend.
                             </p>
-     <p className="mt-1 text-xs text-blue-600">
+     <p className="mt-1 text-xs text-teal-600">
   Expected format: {getAdmissionNumberFormat(selected?.academicSession)}
 </p>
                           </div>
@@ -1666,7 +1663,7 @@ export default function AdmissionAdmin({ mode = "dashboard" }) {
                       className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 ${
                         newStatus === "Approved"
                           ? "bg-emerald-700 hover:bg-emerald-800"
-                          : "bg-blue-700 hover:bg-blue-800"
+                          : "bg-teal-700 hover:bg-teal-800"
                       }`}
                     >
                       {saving ? (
