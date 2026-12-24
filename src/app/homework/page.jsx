@@ -16,7 +16,9 @@ function getList(payload, keys = []) {
 
   for (const key of keys) {
     if (Array.isArray(payload?.[key])) return payload[key];
-    if (Array.isArray(payload?.data?.[key])) return payload.data[key];
+    if (Array.isArray(payload?.data?.[key])) {
+      return payload.data[key];
+    }
   }
 
   if (Array.isArray(payload?.items)) return payload.items;
@@ -98,7 +100,7 @@ function getAttachment(item) {
   if (typeof raw === "string") {
     return {
       url: raw,
-      fileName: raw.split("/").pop()?.split("?")[0] || "Attachment",
+      fileName: raw.split("/").pop() || "Attachment",
       mimeType: "",
     };
   }
@@ -117,7 +119,7 @@ function getAttachment(item) {
         raw.fileName ||
         raw.originalName ||
         raw.name ||
-        url.split("/").pop()?.split("?")[0] ||
+        url.split("/").pop() ||
         "Attachment",
       mimeType: raw.mimeType || raw.type || "",
     };
@@ -132,10 +134,7 @@ function getAttachment(item) {
   return url
     ? {
         url,
-        fileName:
-          item?.fileName ||
-          url.split("/").pop()?.split("?")[0] ||
-          "Attachment",
+        fileName: item?.fileName || url.split("/").pop() || "Attachment",
         mimeType: item?.mimeType || "",
       }
     : null;
@@ -203,16 +202,6 @@ function getOptionName(item, type) {
   ).trim();
 }
 
-function safeFileName(name) {
-  const cleaned = String(name || "homework-file")
-    .split(/[\\/]/)
-    .pop()
-    .replace(/[<>:"|?*\x00-\x1F]/g, "_")
-    .trim();
-
-  return cleaned || "homework-file";
-}
-
 export default function PublicHomeworkPage() {
   const [homework, setHomework] = useState([]);
   const [classesData, setClassesData] = useState([]);
@@ -220,9 +209,6 @@ export default function PublicHomeworkPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [downloadError, setDownloadError] = useState("");
-  const [downloadingId, setDownloadingId] = useState("");
-
   const [search, setSearch] = useState("");
   const [selectedClass, setSelectedClass] = useState("all");
   const [selectedSubject, setSelectedSubject] = useState("all");
@@ -239,7 +225,9 @@ export default function PublicHomeworkPage() {
       ];
 
       const responses = await Promise.all(
-        endpoints.map((url) => fetch(url, { cache: "no-store" }))
+        endpoints.map((url) =>
+          fetch(url, { cache: "no-store" })
+        )
       );
 
       const [
@@ -292,13 +280,21 @@ export default function PublicHomeworkPage() {
         );
       }
 
-      setHomework(getList(homeworkPayload, ["homework"]));
-      setClassesData(getList(classesPayload, ["classes", "items"]));
-      setSubjectsData(getList(subjectsPayload, ["subjects", "items"]));
+      setHomework(
+        getList(homeworkPayload, ["homework"])
+      );
+
+      setClassesData(
+        getList(classesPayload, ["classes", "items"])
+      );
+
+      setSubjectsData(
+        getList(subjectsPayload, ["subjects", "items"])
+      );
     } catch (err) {
       setError(
         err?.message ||
-        "Data load nahi ho saka. Backend/API connection check karein."
+          "Data load nahi ho saka. Backend/API connection check karein."
       );
     } finally {
       setLoading(false);
@@ -308,61 +304,6 @@ export default function PublicHomeworkPage() {
   useEffect(() => {
     fetchHomework();
   }, [fetchHomework]);
-
-  // Download attachment
-  const handleDownload = useCallback(
-    async (url, fileName, homeworkId) => {
-      if (!url) {
-        setDownloadError("Attachment URL available nahi hai.");
-        return;
-      }
-
-      setDownloadingId(homeworkId);
-      setDownloadError("");
-
-      try {
-        const response = await fetch(url, {
-          method: "GET",
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            `File download failed (HTTP ${response.status}).`
-          );
-        }
-
-        const blob = await response.blob();
-
-        if (!blob.size) {
-          throw new Error("Downloaded file empty hai.");
-        }
-
-        const objectUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-
-        link.href = objectUrl;
-        link.download = safeFileName(fileName);
-        link.style.display = "none";
-
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        window.setTimeout(() => {
-          window.URL.revokeObjectURL(objectUrl);
-        }, 1500);
-      } catch (err) {
-        console.error("Homework download error:", err);
-
-        setDownloadError(
-          `${fileName || "File"} download nahi ho saki. Browser ya server CORS setting check karein.`
-        );
-      } finally {
-        setDownloadingId("");
-      }
-    },
-    []
-  );
 
   // Class ID -> Class name
   const classMap = useMemo(() => {
@@ -403,6 +344,7 @@ export default function PublicHomeworkPage() {
       if (id && name) options.set(id, name);
     });
 
+    // Include classes found in homework if the class API omits them.
     homework.forEach((item) => {
       const id = getClassId(item);
       const name = getClassName(item, classMap);
@@ -433,6 +375,7 @@ export default function PublicHomeworkPage() {
       if (id && name) options.set(id, name);
     });
 
+    // Include subjects found in homework if available.
     homework.forEach((item) => {
       const id = getSubjectId(item);
       const name = getSubjectName(item, subjectMap);
@@ -486,7 +429,11 @@ export default function PublicHomeworkPage() {
       const matchesSearch =
         !query || searchable.includes(query);
 
-      return matchesClass && matchesSubject && matchesSearch;
+      return (
+        matchesClass &&
+        matchesSubject &&
+        matchesSearch
+      );
     });
   }, [
     homework,
@@ -551,6 +498,7 @@ export default function PublicHomeworkPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Class filter */}
             <label className="block">
               <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-600">
                 Select Class
@@ -571,6 +519,7 @@ export default function PublicHomeworkPage() {
               </select>
             </label>
 
+            {/* Subject filter */}
             <label className="block">
               <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-600">
                 Select Subject
@@ -591,6 +540,7 @@ export default function PublicHomeworkPage() {
               </select>
             </label>
 
+            {/* Search */}
             <label className="block">
               <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-600">
                 Search Homework
@@ -628,24 +578,6 @@ export default function PublicHomeworkPage() {
             </button>
           </div>
         </div>
-
-        {/* Download error */}
-        {downloadError && (
-          <div
-            role="alert"
-            className="mb-5 flex items-center justify-between gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-          >
-            <p>{downloadError}</p>
-
-            <button
-              type="button"
-              onClick={() => setDownloadError("")}
-              className="shrink-0 font-bold"
-            >
-              ✕
-            </button>
-          </div>
-        )}
 
         {/* Loading */}
         {loading && homework.length === 0 && (
@@ -769,7 +701,7 @@ export default function PublicHomeworkPage() {
                           <a
                             href={attachmentUrl}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="noreferrer"
                             className="block border border-gray-200 bg-gray-50"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -804,28 +736,19 @@ export default function PublicHomeworkPage() {
                           <a
                             href={attachmentUrl}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="noreferrer"
                             className="flex-1 border border-[#0b302a] px-3 py-2.5 text-center text-sm font-bold text-[#0b302a] hover:bg-[#0b302a] hover:text-white"
                           >
                             {isPdf(attachment) ? "View PDF" : "Open File"}
                           </a>
 
-                          <button
-                            type="button"
-                            disabled={downloadingId === String(id)}
-                            onClick={() =>
-                              handleDownload(
-                                attachmentUrl,
-                                attachment?.fileName || "homework-file",
-                                String(id)
-                              )
-                            }
-                            className="flex-1 bg-[#0b302a] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#123d32] disabled:cursor-not-allowed disabled:opacity-60"
+                          <a
+                            href={attachmentUrl}
+                            download={attachment?.fileName || true}
+                            className="flex-1 bg-[#0b302a] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#123d32]"
                           >
-                            {downloadingId === String(id)
-                              ? "Downloading..."
-                              : "⬇ Download"}
-                          </button>
+                            Download
+                          </a>
                         </div>
                       </div>
                     )}
