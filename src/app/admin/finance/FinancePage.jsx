@@ -1,18 +1,8 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
 import {
-  Search,
-  Plus,
-  Download,
-  Wallet,
-  TrendingUp,
-  TrendingDown,
-  ArrowLeftRight,
-  FileText,
-  Settings,
-  X,
+  Search, Plus, Download, TrendingUp, TrendingDown, ArrowLeftRight, AlertCircle, X,
 } from "lucide-react";
 
 const money = (value) =>
@@ -22,77 +12,50 @@ const money = (value) =>
     maximumFractionDigits: 2,
   }).format(Number(value) || 0);
 
+const entryFields = (titleLabel) => [
+  ["title", titleLabel],
+  ["category", "Category"],
+  ["amount", "Amount (₹)"],
+  ["date", "Date"],
+  ["method", "Payment Method"],
+  ["reference", "Reference Number"],
+  ["remarks", "Remarks"],
+];
+
+const entryColumns = ["title", "category", "amount", "date", "method"];
+
+const entryLabels = (title) => ({
+  title, category: "Category", amount: "Amount", date: "Date", method: "Payment Method",
+});
+
 const configs = {
   income: {
     title: "Other Income",
     description: "Manage school income apart from regular student fees.",
     icon: TrendingUp,
-    color: "emerald",
-    fields: [
-      ["title", "Income Title"],
-      ["category", "Category"],
-      ["amount", "Amount (₹)"],
-      ["date", "Date"],
-      ["method", "Payment Method"],
-      ["reference", "Reference Number"],
-      ["remarks", "Remarks"],
-    ],
-    columns: ["title", "category", "amount", "date", "method"],
-    labels: {
-      title: "Income Title",
-      category: "Category",
-      amount: "Amount",
-      date: "Date",
-      method: "Payment Method",
-    },
+    fields: entryFields("Income Title"),
+    columns: entryColumns,
+    labels: entryLabels("Income Title"),
     categories: ["Admission", "Donation", "Transport", "Event", "Other"],
   },
   expenses: {
     title: "School Expenses",
     description: "Record and manage the school's operating expenses.",
     icon: TrendingDown,
-    color: "rose",
-    fields: [
-      ["title", "Expense Title"],
-      ["category", "Category"],
-      ["amount", "Amount (₹)"],
-      ["date", "Date"],
-      ["method", "Payment Method"],
-      ["reference", "Reference Number"],
-      ["remarks", "Remarks"],
-    ],
-    columns: ["title", "category", "amount", "date", "method"],
-    labels: {
-      title: "Expense Title",
-      category: "Category",
-      amount: "Amount",
-      date: "Date",
-      method: "Payment Method",
-    },
-    categories: [
-      "Salary",
-      "Electricity",
-      "Maintenance",
-      "Stationery",
-      "Transport",
-      "Equipment",
-      "Other",
-    ],
+    fields: entryFields("Expense Title"),
+    columns: entryColumns,
+    labels: entryLabels("Expense Title"),
+    categories: ["Salary", "Electricity", "Maintenance", "Stationery", "Transport", "Equipment", "Other"],
   },
   transactions: {
     title: "Financial Transactions",
     description: "Review income, expenses and payment records.",
     icon: ArrowLeftRight,
-    color: "blue",
     fields: [],
     columns: ["title", "type", "category", "amount", "date", "method"],
     labels: {
-      title: "Description",
-      type: "Type",
-      category: "Category",
-      amount: "Amount",
-      date: "Date",
-      method: "Method",
+      title: "Description", type: "Type", category: "Category",
+      amount: "Amount", date: "Date", method: "Method",
     },
     categories: [],
   },
@@ -108,6 +71,9 @@ const emptyForm = {
   remarks: "",
 };
 
+const fieldClass =
+  "w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-800 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15";
+
 export default function FinancePage({ type }) {
   const config = configs[type];
   const [records, setRecords] = useState([]);
@@ -117,10 +83,7 @@ export default function FinancePage({ type }) {
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
 
-  const total = records.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
-    0
-  );
+  const total = records.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -197,17 +160,11 @@ export default function FinancePage({ type }) {
   function exportCSV() {
     const rows = [
       config.columns,
-      ...filtered.map((record) =>
-        config.columns.map((column) => record[column] ?? "")
-      ),
+      ...filtered.map((record) => config.columns.map((column) => record[column] ?? "")),
     ];
 
     const csv = rows
-      .map((row) =>
-        row
-          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
-          .join(",")
-      )
+      .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","))
       .join("\r\n");
 
     const url = URL.createObjectURL(
@@ -220,159 +177,125 @@ export default function FinancePage({ type }) {
     URL.revokeObjectURL(url);
   }
 
+  const stats = [
+    [type === "expenses" ? "Total Expenses" : type === "income" ? "Total Income" : "Total Transactions", money(total)],
+    ["Total records", records.length],
+    ["Visible records", filtered.length],
+  ];
+
+  const setField = (name) => (event) => setForm({ ...form, [name]: event.target.value });
+
+  const renderInput = (field) => {
+    if (field === "category" || field === "method") {
+      const options =
+        field === "category"
+          ? config.categories
+          : ["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"];
+      return (
+        <select required={field === "category"} value={form[field]} onChange={setField(field)} className={fieldClass}>
+          {field === "category" && <option value="">Select category</option>}
+          {options.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
+        </select>
+      );
+    }
+    if (field === "remarks") {
+      return <textarea rows={3} value={form.remarks} onChange={setField(field)} className={fieldClass} />;
+    }
+    return (
+      <input
+        required={["title", "amount", "date"].includes(field)}
+        type={field === "amount" ? "number" : field === "date" ? "date" : "text"}
+        min={field === "amount" ? "0.01" : undefined}
+        step={field === "amount" ? "0.01" : undefined}
+        value={form[field] || ""}
+        onChange={setField(field)}
+        className={fieldClass}
+      />
+    );
+  };
+
   return (
-    <main className="min-h-screen space-y-6 bg-slate-50/60 p-4 sm:p-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="min-h-screen space-y-4 bg-slate-100/70 p-4 text-[13px] text-slate-700 sm:p-6">
+      <header className="flex flex-col justify-between gap-3 rounded-xl border-b-4 border-amber-400 bg-teal-950 px-5 py-4 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">
-            School Administration / Finance
-          </p>
-          <h1 className="mt-2 text-3xl font-black text-slate-900">
-            {config.title}
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">{config.description}</p>
+          <h1 className="font-serif text-xl font-bold text-white">{config.title}</h1>
+          <p className="text-xs text-teal-100">{config.description}</p>
         </div>
-
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={exportCSV}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
-          >
-            <Download size={17} /> Export CSV
+        <div className="flex flex-wrap gap-2">
+          <button onClick={exportCSV} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 font-semibold text-teal-950 hover:bg-teal-50">
+            <Download size={14} /> Export CSV
           </button>
-
           {type !== "transactions" && (
-            <button
-              onClick={openNewForm}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800"
-            >
-              <Plus size={18} /> Add Record
+            <button onClick={openNewForm} className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 font-semibold text-teal-950 hover:bg-amber-300">
+              <Plus size={15} /> Add Record
             </button>
           )}
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-slate-500">
-              {type === "expenses" ? "Total Expenses" : type === "income" ? "Total Income" : "Total Transactions"}
-            </p>
-            <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
-              <Icon size={22} />
-            </div>
+      <div className="grid rounded-xl bg-white ring-1 ring-slate-200 sm:grid-cols-3 sm:divide-x sm:divide-slate-200">
+        {stats.map(([label, value]) => (
+          <div key={label} className="px-4 py-3">
+            <p className="text-xs text-slate-500">{label}</p>
+            <p className="text-xl font-bold tabular-nums text-teal-950">{value}</p>
           </div>
-          <h2 className="mt-4 text-3xl font-black text-slate-900">
-            {money(total)}
-          </h2>
-          <p className="mt-2 text-xs text-slate-500">
-            {records.length} record(s) in this page session
-          </p>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
-              <Wallet size={22} />
-            </div>
-            <div>
-              <p className="text-sm text-slate-500">Visible Records</p>
-              <h2 className="text-2xl font-black text-slate-900">
-                {filtered.length}
-              </h2>
-            </div>
-          </div>
-          <p className="mt-3 text-xs text-slate-500">
-            Search results from currently loaded records.
-          </p>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:col-span-2 xl:col-span-1">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-violet-50 p-3 text-violet-700">
-              <FileText size={22} />
-            </div>
-            <div>
-              <p className="text-sm text-slate-500">Module Status</p>
-              <h2 className="text-lg font-black text-slate-900">
-                Frontend Preview
-              </h2>
-            </div>
-          </div>
-          <p className="mt-3 text-xs leading-5 text-slate-500">
-            Records are held in page memory only. Backend integration is still required.
-          </p>
-        </section>
+        ))}
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-extrabold text-slate-900">Records</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Search, edit, delete and export records.
-            </p>
-          </div>
+      <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-600/25">
+        <AlertCircle size={15} className="shrink-0" />
+        Frontend preview: records are held in page memory only. Backend integration is still required.
+      </p>
 
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="absolute left-3 top-3.5 text-slate-400" size={18} />
+      <section className="overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
+        <div className="flex flex-col justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center">
+          <h2 className="font-serif text-base font-bold text-teal-950">Records</h2>
+          <div className="relative w-full sm:max-w-xs">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search records..."
-              className="w-full rounded-xl border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-emerald-600"
+              className={`${fieldClass} pl-9`}
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+          <table className="min-w-full whitespace-nowrap text-left">
+            <thead className="bg-slate-50 text-xs text-slate-500">
               <tr>
                 {config.columns.map((column) => (
-                  <th key={column} className="whitespace-nowrap px-5 py-4">
-                    {config.labels[column] || column}
-                  </th>
+                  <th key={column} className="px-4 py-2.5 font-semibold">{config.labels[column] || column}</th>
                 ))}
-                {type !== "transactions" && (
-                  <th className="px-5 py-4 text-right">Actions</th>
-                )}
+                {type !== "transactions" && <th className="px-4 py-2.5 text-right font-semibold">Actions</th>}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {filtered.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={config.columns.length + (type === "transactions" ? 0 : 1)}
-                    className="px-5 py-14 text-center"
-                  >
-                    <div className="mx-auto flex max-w-sm flex-col items-center">
-                      <div className="rounded-2xl bg-slate-100 p-4 text-slate-500">
-                        <Icon size={26} />
-                      </div>
-                      <p className="mt-4 font-bold text-slate-800">No records found</p>
-                      <p className="mt-1 text-slate-500">
-                        Add a record to see it listed here.
-                      </p>
-                    </div>
+                  <td colSpan={config.columns.length + (type === "transactions" ? 0 : 1)} className="px-4 py-10 text-center">
+                    <Icon size={28} className="mx-auto text-teal-700/40" />
+                    <p className="mt-2 font-semibold text-slate-800">No records found</p>
+                    <p className="text-xs text-slate-500">Add a record to see it listed here.</p>
                   </td>
                 </tr>
               ) : (
                 filtered.map((record) => (
-                  <tr key={record.id} className="border-t border-slate-100 hover:bg-slate-50">
+                  <tr key={record.id} className="hover:bg-teal-50/60">
                     {config.columns.map((column) => (
-                      <td key={column} className="whitespace-nowrap px-5 py-4 text-slate-700">
-                        {column === "amount"
-                          ? money(record.amount)
-                          : record[column] || "-"}
+                      <td key={column} className={`px-4 py-2 ${column === "amount" ? "font-semibold tabular-nums text-slate-900" : ""}`}>
+                        {column === "amount" ? money(record.amount) : record[column] || "-"}
                       </td>
                     ))}
                     {type !== "transactions" && (
-                      <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <button onClick={() => editRecord(record)} className="mr-3 font-bold text-blue-700 hover:underline">
+                      <td className="px-4 py-2 text-right">
+                        <button onClick={() => editRecord(record)} className="mr-1.5 rounded-md bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100">
                           Edit
                         </button>
-                        <button onClick={() => deleteRecord(record.id)} className="font-bold text-rose-700 hover:underline">
+                        <button onClick={() => deleteRecord(record.id)} className="rounded-md bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100">
                           Delete
                         </button>
                       </td>
@@ -386,79 +309,33 @@ export default function FinancePage({ type }) {
       </section>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-          <form onSubmit={saveRecord} className="my-8 w-full max-w-2xl rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b p-5">
-              <div>
-                <h2 className="text-xl font-black text-slate-900">
-                  {editingId ? "Edit Record" : `Add ${config.title}`}
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">Enter the record details below.</p>
-              </div>
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg p-2 hover:bg-slate-100">
-                <X size={20} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-teal-950/70 p-4">
+          <form onSubmit={saveRecord} className="my-auto w-full max-w-xl overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b-4 border-amber-400 bg-teal-950 px-4 py-3">
+              <h2 className="font-serif text-base font-bold text-white">
+                {editingId ? "Edit Record" : `Add ${config.title}`}
+              </h2>
+              <button type="button" aria-label="Close" onClick={() => setShowForm(false)} className="rounded-full p-1.5 text-white hover:bg-white/15">
+                <X size={17} />
               </button>
             </div>
 
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid gap-3 p-4 sm:grid-cols-2">
               {config.fields.map(([field, label]) => (
-                <label key={field} className={`block ${["remarks"].includes(field) ? "sm:col-span-2" : ""}`}>
-                  <span className="mb-2 block text-sm font-bold text-slate-700">{label}</span>
-                  {field === "category" ? (
-                    <select
-                      required
-                      value={form.category}
-                      onChange={(event) => setForm({ ...form, category: event.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 outline-none focus:border-emerald-600"
-                    >
-                      <option value="">Select category</option>
-                      {config.categories.map((category) => (
-                        <option key={category} value={category}>{category}</option>
-                      ))}
-                    </select>
-                  ) : field === "method" ? (
-                    <select
-                      value={form.method}
-                      onChange={(event) => setForm({ ...form, method: event.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 outline-none focus:border-emerald-600"
-                    >
-                      {["Cash", "UPI", "Bank Transfer", "Card", "Cheque", "Other"].map((method) => (
-                        <option key={method} value={method}>{method}</option>
-                      ))}
-                    </select>
-                  ) : field === "remarks" ? (
-                    <textarea
-                      rows={3}
-                      value={form.remarks}
-                      onChange={(event) => setForm({ ...form, remarks: event.target.value })}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-emerald-600"
-                    />
-                  ) : (
-                    <input
-                      required={["title", "amount", "date"].includes(field)}
-                      type={field === "amount" ? "number" : field === "date" ? "date" : "text"}
-                      min={field === "amount" ? "0.01" : undefined}
-                      step={field === "amount" ? "0.01" : undefined}
-                      value={form[field] || ""}
-                      onChange={(event) => setForm({ ...form, [field]: event.target.value })}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-emerald-600"
-                    />
-                  )}
+                <label key={field} className={`block ${field === "remarks" ? "sm:col-span-2" : ""}`}>
+                  <span className="mb-1 block text-xs font-semibold text-slate-600">{label}</span>
+                  {renderInput(field)}
                 </label>
               ))}
             </div>
 
-            {error && (
-              <p className="mx-5 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">
-                {error}
-              </p>
-            )}
+            {error && <p className="mx-4 mb-3 rounded-lg bg-rose-50 p-2.5 font-semibold text-rose-700">{error}</p>}
 
-            <div className="flex justify-end gap-3 border-t p-5">
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-xl border px-5 py-3 font-bold text-slate-700 hover:bg-slate-50">
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold hover:bg-slate-50">
                 Cancel
               </button>
-              <button type="submit" className="rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800">
+              <button type="submit" className="rounded-lg bg-teal-800 px-4 py-2 font-semibold text-white hover:bg-teal-900">
                 Save Record
               </button>
             </div>

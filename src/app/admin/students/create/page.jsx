@@ -1,18 +1,9 @@
-
 "use client";
 
 import { useState } from "react";
 import StudentFormStepper from "../../../components/students/StudentFormStepper";
 import {
-  Upload,
-  Save,
-  ArrowLeft,
-  LoaderCircle,
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Copy,
-  CheckCircle,
+  Upload, Save, ArrowLeft, LoaderCircle, AlertCircle, Eye, EyeOff, Copy, CheckCircle,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -40,6 +31,21 @@ const initialForm = {
   password: "",
 };
 
+const inputClass =
+  "w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15";
+const labelClass = "mb-1 block text-xs font-semibold text-slate-600";
+const hintClass = "mt-1 text-[11px] text-slate-400";
+
+function Section({ title, description, cols = "md:grid-cols-2 xl:grid-cols-3", children }) {
+  return (
+    <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:p-5">
+      <h2 className="font-serif text-base font-bold text-teal-950">{title}</h2>
+      {description && <p className="text-xs text-slate-500">{description}</p>}
+      <div className={`mt-3 grid gap-3 ${cols}`}>{children}</div>
+    </section>
+  );
+}
+
 export default function CreateStudentPage() {
   const [form, setForm] = useState(initialForm);
   const [photo, setPhoto] = useState(null);
@@ -64,7 +70,6 @@ export default function CreateStudentPage() {
       setError("Please select a valid image file.");
       return;
     }
-
     if (file.size > 5 * 1024 * 1024) {
       setError("Photo size must be 5 MB or less.");
       return;
@@ -107,16 +112,9 @@ export default function CreateStudentPage() {
     const lastName = nameParts.join(" ");
 
     if (
-      !form.admissionNo.trim() ||
-      !form.rollNo ||
-      !firstName ||
-      !form.dob ||
-      !form.gender ||
-      !form.phone.trim() ||
-      !form.fatherName.trim() ||
-      !form.className.trim() ||
-      !form.section.trim() ||
-      !form.session.trim()
+      !form.admissionNo.trim() || !form.rollNo || !firstName || !form.dob ||
+      !form.gender || !form.phone.trim() || !form.fatherName.trim() ||
+      !form.className.trim() || !form.section.trim() || !form.session.trim()
     ) {
       setError(
         "Please fill Admission No, Roll Number, Full Name, Date of Birth, Gender, Mobile Number, Father Name, Class, Section and Session."
@@ -135,19 +133,16 @@ export default function CreateStudentPage() {
       setError("Please enter a student username.");
       return;
     }
-
     if (username.length < 4) {
       setError("Username must be at least 4 characters.");
       return;
     }
-
     if (!/^[a-z0-9._-]+$/.test(username)) {
       setError(
         "Username can contain only lowercase letters, numbers, dots, underscores and hyphens."
       );
       return;
     }
-
     if (form.password.length < 6) {
       setError("Password must be at least 6 characters.");
       return;
@@ -180,9 +175,7 @@ export default function CreateStudentPage() {
 
       const response = await fetch(`${API_ROOT}/api/students`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
@@ -190,8 +183,7 @@ export default function CreateStudentPage() {
 
       if (!response.ok || data.success === false) {
         throw new Error(
-          data.message ||
-            data.error ||
+          data.message || data.error ||
             `Unable to save student (HTTP ${response.status}).`
         );
       }
@@ -202,9 +194,7 @@ export default function CreateStudentPage() {
         username,
         password: form.password,
       });
-
       setSuccess("Student and login credentials created successfully!");
-
       setForm(initialForm);
       setPhoto(null);
       setPreview(null);
@@ -218,456 +208,173 @@ export default function CreateStudentPage() {
     }
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-slate-300 bg-white p-3 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+  // Ek input field (function hai, component nahi, taaki typing mein focus na jaye)
+  const field = (label, name, props = {}) => (
+    <label className="block">
+      <span className={labelClass}>
+        {label}
+        {props.required && <span className="text-rose-600"> *</span>}
+      </span>
+      <input
+        name={name}
+        value={form[name]}
+        onChange={handleChange}
+        className={inputClass}
+        {...props}
+      />
+    </label>
+  );
 
-  const labelClass = "mb-2 block font-semibold text-slate-700";
+  const select = (label, name, options, props = {}) => (
+    <label className="block">
+      <span className={labelClass}>
+        {label}
+        {props.required && <span className="text-rose-600"> *</span>}
+      </span>
+      <select name={name} value={form[name]} onChange={handleChange} className={inputClass} {...props}>
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>{text}</option>
+        ))}
+      </select>
+    </label>
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 text-[13px] text-slate-700">
       <StudentFormStepper currentStep={1} />
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3 rounded-xl border-b-4 border-amber-400 bg-teal-950 px-5 py-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-800">
-            New Student Admission
-          </h1>
-          <p className="mt-2 text-slate-500">
-            Register a new student into school
-          </p>
+          <h1 className="font-serif text-xl font-bold text-white">New Student Admission</h1>
+          <p className="text-xs text-teal-100">Register a new student into school</p>
         </div>
-
-        <Link
-          href="/admin/students"
-          className="flex items-center gap-2 rounded-xl border border-slate-300 px-5 py-3 hover:bg-slate-100"
-        >
-          <ArrowLeft size={18} />
+        <Link href="/admin/students" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 font-semibold text-teal-950 hover:bg-teal-50">
+          <ArrowLeft size={14} />
           Back
         </Link>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm"
-      >
-        <h2 className="mb-8 text-2xl font-bold text-slate-800">
-          Personal Information
-        </h2>
-
+      <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-          >
-            <AlertCircle size={20} className="mt-0.5 shrink-0" />
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="mb-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-700">
-            <CheckCircle size={20} />
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-800">
+            <CheckCircle size={16} />
             <span>{success}</span>
           </div>
         )}
 
         {createdCredentials && (
-          <div className="mb-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-            <h3 className="flex items-center gap-2 text-xl font-bold text-emerald-800">
-              <CheckCircle size={22} />
-              Student Login Created Successfully
-            </h3>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            <h3 className="font-bold text-emerald-900">Student Login Created Successfully</h3>
+            <p className="text-xs text-emerald-700">Save these credentials and share them with the student.</p>
 
-            <p className="mt-2 text-sm text-emerald-700">
-              Save these credentials and share them with the student.
-            </p>
+            <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+              {[
+                ["Student Name", createdCredentials.name],
+                ["Admission Number", createdCredentials.admissionNo],
+                ["Username", createdCredentials.username],
+                ["Password", createdCredentials.password],
+                ["Student Login URL", "https://www.amalaharighat.com/student/login"],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg bg-white px-3 py-2">
+                  <dt className="text-[11px] text-slate-500">{label}</dt>
+                  <dd className="break-all font-semibold text-slate-900">{value}</dd>
+                </div>
+              ))}
+            </dl>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl bg-white p-4">
-                <p className="text-xs font-semibold uppercase text-slate-500">
-                  Student Name
-                </p>
-                <p className="mt-1 font-bold text-slate-800">
-                  {createdCredentials.name}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white p-4">
-                <p className="text-xs font-semibold uppercase text-slate-500">
-                  Admission Number
-                </p>
-                <p className="mt-1 font-bold text-slate-800">
-                  {createdCredentials.admissionNo}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white p-4">
-                <p className="text-xs font-semibold uppercase text-slate-500">
-                  Username
-                </p>
-                <p className="mt-1 break-all font-bold text-slate-800">
-                  {createdCredentials.username}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white p-4">
-                <p className="text-xs font-semibold uppercase text-slate-500">
-                  Password
-                </p>
-                <p className="mt-1 break-all font-bold text-slate-800">
-                  {createdCredentials.password}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 rounded-xl bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Student Login URL
-              </p>
-              <p className="mt-1 break-all font-semibold text-emerald-800">
-                https://www.amalaharighat.com/student/login
-              </p>
-            </div>
-
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={handleCopyCredentials}
-                className="flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800"
-              >
-                {copied ? <CheckCircle size={18} /> : <Copy size={18} />}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={handleCopyCredentials} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-800 px-3.5 py-2 font-semibold text-white hover:bg-teal-900">
+                {copied ? <CheckCircle size={14} /> : <Copy size={14} />}
                 {copied ? "Copied!" : "Copy Credentials"}
               </button>
-
-              <Link
-                href="/admin/students"
-                className="rounded-xl border border-emerald-700 px-5 py-3 font-semibold text-emerald-800 hover:bg-emerald-100"
-              >
+              <Link href="/admin/students" className="rounded-lg border border-teal-800 px-3.5 py-2 font-semibold text-teal-900 hover:bg-white">
                 Go to Students List
               </Link>
             </div>
           </div>
         )}
 
-        <div className="mb-10 flex flex-col items-center">
-          <label className="cursor-pointer">
-            <div className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-full border-4 border-dashed border-emerald-400 bg-slate-50">
+        <Section title="Personal Information" cols="grid-cols-1">
+          <label className="flex cursor-pointer items-center gap-3">
+            <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-teal-500 bg-teal-50">
               {preview ? (
-                <img
-                  src={preview}
-                  alt="Student photo preview"
-                  className="h-full w-full object-cover"
-                />
+                <img src={preview} alt="Student photo preview" className="h-full w-full object-cover" />
               ) : (
-                <Upload size={40} className="text-slate-400" />
+                <Upload size={22} className="text-teal-700" />
               )}
-            </div>
-
-            <input
-              hidden
-              type="file"
-              accept="image/*"
-              onChange={handleImage}
-            />
+            </span>
+            <span>
+              <span className="block font-semibold">Upload Student Photo (optional)</span>
+              <span className="text-[11px] text-slate-400">Maximum 5 MB</span>
+            </span>
+            <input hidden type="file" accept="image/*" onChange={handleImage} />
           </label>
 
-          <p className="mt-3 text-sm text-slate-500">
-            Upload Student Photo (optional)
-          </p>
-          <p className="mt-1 text-xs text-slate-400">Maximum 5 MB</p>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          <div>
-            <label className={labelClass}>Admission No *</label>
-            <input
-              name="admissionNo"
-              value={form.admissionNo}
-              onChange={handleChange}
-              placeholder="e.g. SCH2026001"
-              className={inputClass}
-              required
-            />
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {field("Admission No", "admissionNo", { placeholder: "e.g. SCH2026001", required: true })}
+            {field("Admission Date", "admissionDate", { type: "date" })}
+            {field("Roll Number", "rollNo", { type: "number", min: "0", placeholder: "Enter roll number", required: true })}
+            {field("Full Name", "fullName", { placeholder: "Enter student name", required: true })}
+            {field("Date of Birth", "dob", { type: "date", required: true })}
+            {select("Gender", "gender", [["Male", "Male"], ["Female", "Female"], ["Other", "Other"]], { required: true })}
+            {select("Blood Group", "bloodGroup", [["", "Select blood group"], ...["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((g) => [g, g])])}
+            {field("Mobile Number", "phone", { type: "tel", placeholder: "Enter mobile number", required: true })}
+            {field("Email", "email", { type: "email", placeholder: "student@example.com" })}
           </div>
+        </Section>
 
+        <Section title="Parents Information" cols="md:grid-cols-2">
+          {field("Father Name", "fatherName", { placeholder: "Enter father name", required: true })}
+          {field("Mother Name", "motherName", { placeholder: "Enter mother name" })}
+        </Section>
+
+        <Section title="Student Login Credentials" description="Create a unique username and password, then share them with the student." cols="md:grid-cols-2">
           <div>
-            <label className={labelClass}>Admission Date</label>
-            <input
-              name="admissionDate"
-              type="date"
-              value={form.admissionDate}
-              onChange={handleChange}
-              className={inputClass}
-            />
+            {field("Student Username", "username", { placeholder: "e.g. ama2026001", autoComplete: "off", required: true, minLength: 4 })}
+            <p className={hintClass}>Minimum 4 characters. Must be unique.</p>
           </div>
-
           <div>
-            <label className={labelClass}>Roll Number *</label>
-            <input
-              name="rollNo"
-              type="number"
-              min="0"
-              value={form.rollNo}
-              onChange={handleChange}
-              placeholder="Enter roll number"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Full Name *</label>
-            <input
-              name="fullName"
-              value={form.fullName}
-              onChange={handleChange}
-              placeholder="Enter student name"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Date of Birth *</label>
-            <input
-              name="dob"
-              type="date"
-              value={form.dob}
-              onChange={handleChange}
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Gender *</label>
-            <select
-              name="gender"
-              value={form.gender}
-              onChange={handleChange}
-              className={inputClass}
-              required
-            >
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-
-          <div>
-            <label className={labelClass}>Blood Group</label>
-            <select
-              name="bloodGroup"
-              value={form.bloodGroup}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              <option value="">Select blood group</option>
-              {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(
-                (group) => (
-                  <option key={group} value={group}>
-                    {group}
-                  </option>
-                )
-              )}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelClass}>Mobile Number *</label>
-            <input
-              name="phone"
-              type="tel"
-              value={form.phone}
-              onChange={handleChange}
-              placeholder="Enter mobile number"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Email</label>
-            <input
-              name="email"
-              type="email"
-              value={form.email}
-              onChange={handleChange}
-              placeholder="student@example.com"
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        <div className="my-10 border-t border-slate-200" />
-
-        <h2 className="mb-6 text-2xl font-bold text-slate-800">
-          Parents Information
-        </h2>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <label className={labelClass}>Father Name *</label>
-            <input
-              name="fatherName"
-              value={form.fatherName}
-              onChange={handleChange}
-              placeholder="Enter father name"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Mother Name</label>
-            <input
-              name="motherName"
-              value={form.motherName}
-              onChange={handleChange}
-              placeholder="Enter mother name"
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        <div className="my-10 border-t border-slate-200" />
-
-        <h2 className="mb-2 text-2xl font-bold text-slate-800">
-          Student Login Credentials
-        </h2>
-
-        <p className="mb-6 text-sm text-slate-500">
-          Create a unique username and password for the student.
-          Share these credentials with the student.
-        </p>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <label className={labelClass}>Student Username *</label>
-            <input
-              name="username"
-              value={form.username}
-              onChange={handleChange}
-              placeholder="e.g. ama2026001"
-              autoComplete="off"
-              className={inputClass}
-              required
-              minLength={4}
-            />
-            <p className="mt-1 text-xs text-slate-400">
-              Minimum 4 characters. Must be unique.
-            </p>
-          </div>
-
-          <div>
-            <label className={labelClass}>Student Password *</label>
             <div className="relative">
-              <input
-                name="password"
-                type={showPassword ? "text" : "password"}
-                value={form.password}
-                onChange={handleChange}
-                placeholder="Create student password"
-                autoComplete="new-password"
-                className={`${inputClass} pr-12`}
-                required
-                minLength={6}
-              />
+              {field("Student Password", "password", { type: showPassword ? "text" : "password", placeholder: "Create student password", autoComplete: "new-password", required: true, minLength: 6 })}
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500"
+                className="absolute bottom-2 right-3 text-slate-500"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Minimum 6 characters.
-            </p>
+            <p className={hintClass}>Minimum 6 characters.</p>
           </div>
-        </div>
+        </Section>
 
-        <div className="my-10 border-t border-slate-200" />
+        <Section title="Academic Information" cols="md:grid-cols-3">
+          {field("Class", "className", { placeholder: "e.g. Class 10", required: true })}
+          {field("Section", "section", { placeholder: "e.g. A", required: true })}
+          {field("Session", "session", { placeholder: "e.g. 2026-2027", required: true })}
+        </Section>
 
-        <h2 className="mb-6 text-2xl font-bold text-slate-800">
-          Academic Information
-        </h2>
+        <Section title="Address Information" cols="grid-cols-1">
+          <label className="block">
+            <span className={labelClass}>Full Address</span>
+            <textarea name="address" value={form.address} onChange={handleChange} rows={3} placeholder="Enter complete address" className={inputClass} />
+          </label>
+        </Section>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          <div>
-            <label className={labelClass}>Class *</label>
-            <input
-              name="className"
-              value={form.className}
-              onChange={handleChange}
-              placeholder="e.g. Class 10"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Section *</label>
-            <input
-              name="section"
-              value={form.section}
-              onChange={handleChange}
-              placeholder="e.g. A"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Session *</label>
-            <input
-              name="session"
-              value={form.session}
-              onChange={handleChange}
-              placeholder="e.g. 2026-2027"
-              className={inputClass}
-              required
-            />
-          </div>
-        </div>
-
-        <div className="my-10 border-t border-slate-200" />
-
-        <h2 className="mb-6 text-2xl font-bold text-slate-800">
-          Address Information
-        </h2>
-
-        <div>
-          <label className={labelClass}>Full Address</label>
-          <textarea
-            name="address"
-            value={form.address}
-            onChange={handleChange}
-            rows={3}
-            placeholder="Enter complete address"
-            className={inputClass}
-          />
-        </div>
-
-        <div className="mt-10 flex flex-wrap justify-end gap-4">
-          <Link
-            href="/admin/students"
-            className="rounded-xl border border-slate-300 px-6 py-3 text-slate-700 hover:bg-slate-100"
-          >
+        <div className="flex flex-wrap justify-end gap-2">
+          <Link href="/admin/students" className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold hover:bg-slate-100">
             Cancel
           </Link>
-
-          <button
-            type="submit"
-            disabled={saving || !!createdCredentials}
-            className="flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {saving ? (
-              <LoaderCircle size={18} className="animate-spin" />
-            ) : (
-              <Save size={18} />
-            )}
+          <button type="submit" disabled={saving || !!createdCredentials} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-800 px-4 py-2 font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-60">
+            {saving ? <LoaderCircle size={14} className="animate-spin" /> : <Save size={14} />}
             {saving ? "Saving..." : "Save Student"}
           </button>
         </div>
