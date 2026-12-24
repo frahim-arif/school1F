@@ -742,13 +742,15 @@ export default function PublicHomeworkPage() {
                             {isPdf(attachment) ? "View PDF" : "Open File"}
                           </a>
 
-                          <a
-                            href={attachmentUrl}
-                            download={attachment?.fileName || true}
-                            className="flex-1 bg-[#0b302a] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#123d32]"
-                          >
-                            Download
-                          </a>
+                         <a
+  href={attachmentUrl}
+  target="_blank"
+  rel="noopener noreferrer"
+  download={attachment?.fileName || attachment?.name || "homework-file"}
+  className="flex-1 bg-[#0b302a] px-3 py-2.5 text-center text-sm font-bold text-white hover:bg-[#123d32]"
+>
+  Download
+</a>
                         </div>
                       </div>
                     )}
