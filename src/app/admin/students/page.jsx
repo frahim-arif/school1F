@@ -46,12 +46,27 @@ function normalizeSession(value) {
 
   if (!session) return "";
 
-  // 2026-2027 => 2026
-  // 2026-27   => 2026
-  // 2026      => 2026
-  const match = session.match(/^(\d{4})(?:\s*[-/]\s*\d{2,4})?$/);
+  // 2026-2027 => 2026-2027
+  // 2026-27   => 2026-2027
+  // 2026      => 2026-2027
+  // 2027      => 2027-2028
 
-  return match ? match[1] : session;
+  const match = session.match(/^(\d{4})(?:\s*[-/]\s*(\d{2}|\d{4}))?$/);
+
+  if (!match) return session;
+
+  const startYear = Number(match[1]);
+
+  if (!match[2]) {
+    return `${startYear}-${startYear + 1}`;
+  }
+
+  const endYear =
+    match[2].length === 2
+      ? Math.floor(startYear / 100) * 100 + Number(match[2])
+      : Number(match[2]);
+
+  return `${startYear}-${endYear}`;
 }
 
 // ==========================================
@@ -525,7 +540,7 @@ export default function StudentsPage() {
                   </td>
 
                   <td className="px-6 py-4">
-                    {student.session || "--"}
+                    {normalizeSession(student.session) || "--"}
                   </td>
 
                   <td className="px-6 py-4">
