@@ -47,7 +47,7 @@ import {
 // Path below is relative to src/app/admin/dashboard/page.jsx
 import logo from "../../../images/logo.png";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "hthttps://school1b.onrender.com").replace(/\/+$/, "");
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com").replace(/\/+$/, "");
 const API_ROOT = API_BASE.endsWith("/api") ? API_BASE : `${API_BASE}/api`;
 
 const fmtDate = (d) =>
