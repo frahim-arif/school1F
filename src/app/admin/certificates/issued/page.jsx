@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -11,10 +12,13 @@ import {
 } from "react-icons/hi2";
 
 const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "https://school1b.onrender.com/api"
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://school1b.onrender.com/api"
 ).replace(/\/+$/, "");
 
-const API_BASE = API_URL.endsWith("/api") ? API_URL : `${API_URL}/api`;
+const API_BASE = API_URL.endsWith("/api")
+  ? API_URL
+  : `${API_URL}/api`;
 
 const CERTIFICATE_TYPES = [
   { value: "bonafide", label: "Bonafide" },
@@ -26,6 +30,13 @@ const CERTIFICATE_TYPES = [
   { value: "other", label: "Other" },
 ];
 
+// Get the admin token saved during login.
+function getAdminToken() {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("token");
+}
+
+// Read and validate API responses.
 async function readResponse(response) {
   const data = await response.json().catch(() => ({}));
 
@@ -45,15 +56,32 @@ async function readResponse(response) {
   return data;
 }
 
+// Extract certificate list from backend response.
 function extractCertificates(data) {
-  if (Array.isArray(data?.certificates)) return data.certificates;
-  if (Array.isArray(data?._data?.certificates)) return data._data.certificates;
-  if (Array.isArray(data?.data?.certificates)) return data.data.certificates;
-  if (Array.isArray(data?._data)) return data._data;
-  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.certificates)) {
+    return data.certificates;
+  }
+
+  if (Array.isArray(data?._data?.certificates)) {
+    return data._data.certificates;
+  }
+
+  if (Array.isArray(data?.data?.certificates)) {
+    return data.data.certificates;
+  }
+
+  if (Array.isArray(data?._data)) {
+    return data._data;
+  }
+
+  if (Array.isArray(data?.data)) {
+    return data.data;
+  }
+
   return [];
 }
 
+// Extract pagination information.
 function extractPagination(data, fallbackPage, fallbackLimit) {
   return (
     data?.pagination ||
@@ -67,10 +95,29 @@ function extractPagination(data, fallbackPage, fallbackLimit) {
   );
 }
 
+// Extract a single certificate from different response shapes.
+function extractSingleCertificate(data) {
+  const certificate =
+    data?._data?.certificate ||
+    data?.data?.certificate ||
+    data?.certificate ||
+    data?._data ||
+    data?.data ||
+    data;
+
+  if (!certificate || !certificate._id) {
+    throw new Error("Certificate details response invalid hai.");
+  }
+
+  return certificate;
+}
+
+// Format dates.
 function formatDate(value) {
   if (!value) return "-";
 
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return "-";
 
   return date.toLocaleDateString("en-IN", {
@@ -80,6 +127,7 @@ function formatDate(value) {
   });
 }
 
+// Certificate type label.
 function certificateTypeLabel(value) {
   return (
     CERTIFICATE_TYPES.find((item) => item.value === value)?.label ||
@@ -88,8 +136,24 @@ function certificateTypeLabel(value) {
   );
 }
 
+// Escape HTML before printing.
+function escapeHtml(value) {
+  return String(value ?? "-").replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;",
+    };
+
+    return entities[character];
+  });
+}
+
 export default function IssuedCertificatesPage() {
   const [certificates, setCertificates] = useState([]);
+
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,
@@ -105,20 +169,24 @@ export default function IssuedCertificatesPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
   const [selectedCertificate, setSelectedCertificate] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [notice, setNotice] = useState("");
 
+  // Fetch certificates.
   const fetchCertificates = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      const token = localStorage.getItem("adminToken");
+      const token = getAdminToken();
 
       if (!token) {
-        throw new Error("Admin login session nahi mila. Dobara login karein.");
+        throw new Error(
+          "Admin login session nahi mila. Dobara login karein."
+        );
       }
 
       const params = new URLSearchParams({
@@ -126,14 +194,26 @@ export default function IssuedCertificatesPage() {
         limit: "10",
       });
 
-      if (search.trim()) params.set("search", search.trim());
-      if (status) params.set("status", status);
-      if (certificateType) params.set("certificateType", certificateType);
-      if (recipientType) params.set("recipientType", recipientType);
+      if (search.trim()) {
+        params.set("search", search.trim());
+      }
+
+      if (status) {
+        params.set("status", status);
+      }
+
+      if (certificateType) {
+        params.set("certificateType", certificateType);
+      }
+
+      if (recipientType) {
+        params.set("recipientType", recipientType);
+      }
 
       const response = await fetch(
         `${API_BASE}/certificates?${params.toString()}`,
         {
+          method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -157,17 +237,27 @@ export default function IssuedCertificatesPage() {
     fetchCertificates();
   }, [fetchCertificates]);
 
+  // Open certificate details.
   const openDetails = async (id) => {
+    if (!id) return;
+
     setSelectedCertificate(null);
     setDetailsLoading(true);
     setError("");
 
     try {
-      const token = localStorage.getItem("adminToken");
+      const token = getAdminToken();
+
+      if (!token) {
+        throw new Error(
+          "Admin login session nahi mila. Dobara login karein."
+        );
+      }
 
       const response = await fetch(
         `${API_BASE}/certificates/single/${id}`,
         {
+          method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -176,24 +266,27 @@ export default function IssuedCertificatesPage() {
       );
 
       const data = await readResponse(response);
-
-      const certificate =
-        data?.certificate ||
-        data?._data?.certificate ||
-        data?._data ||
-        data?.data?.certificate ||
-        data?.data ||
-        data;
+      const certificate = extractSingleCertificate(data);
 
       setSelectedCertificate(certificate);
     } catch (err) {
-      setError(err.message || "Certificate details load nahi ho sake.");
+      setError(
+        err.message || "Certificate details load nahi ho sake."
+      );
     } finally {
       setDetailsLoading(false);
     }
   };
 
+  // Revoke an issued certificate.
   const revokeCertificate = async (certificate) => {
+    if (!certificate?._id) return;
+
+    if (certificate.status !== "issued") {
+      window.alert("Sirf issued certificate revoke kiya ja sakta hai.");
+      return;
+    }
+
     const reason = window.prompt(
       `Certificate ${certificate.certificateNumber} revoke karne ki wajah likhein:`
     );
@@ -205,20 +298,24 @@ export default function IssuedCertificatesPage() {
       return;
     }
 
-    if (
-      !window.confirm(
-        "Kya aap waqai is certificate ko revoke karna chahte hain?"
-      )
-    ) {
-      return;
-    }
+    const confirmed = window.confirm(
+      "Kya aap waqai is certificate ko revoke karna chahte hain? Revoke hone ke baad certificate invalid ho jayega."
+    );
+
+    if (!confirmed) return;
 
     try {
       setActionLoading(true);
       setError("");
       setNotice("");
 
-      const token = localStorage.getItem("adminToken");
+      const token = getAdminToken();
+
+      if (!token) {
+        throw new Error(
+          "Admin login session nahi mila. Dobara login karein."
+        );
+      }
 
       const response = await fetch(
         `${API_BASE}/certificates/${certificate._id}/revoke`,
@@ -228,8 +325,8 @@ export default function IssuedCertificatesPage() {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
+          // Backend controller expects revokedReason.
           body: JSON.stringify({
-            reason: reason.trim(),
             revokedReason: reason.trim(),
           }),
         }
@@ -238,62 +335,75 @@ export default function IssuedCertificatesPage() {
       const data = await readResponse(response);
 
       setNotice(
-        data?.message ||
-          data?._message ||
+        data?._message ||
+          data?.message ||
           "Certificate successfully revoke ho gaya."
       );
 
-      setSelectedCertificate((previous) =>
-        previous
-          ? {
-              ...previous,
-              status: "revoked",
-              revokedReason: reason.trim(),
-              revokedAt: new Date().toISOString(),
-            }
-          : previous
-      );
+      // Update currently opened certificate details.
+      setSelectedCertificate((previous) => {
+        if (!previous || previous._id !== certificate._id) {
+          return previous;
+        }
 
+        return {
+          ...previous,
+          status: "revoked",
+          revokedReason: reason.trim(),
+          revokedAt: new Date().toISOString(),
+        };
+      });
+
+      // Refresh certificate list.
       await fetchCertificates();
     } catch (err) {
-      setError(err.message || "Certificate revoke nahi ho saka.");
+      setError(
+        err.message || "Certificate revoke nahi ho saka."
+      );
     } finally {
       setActionLoading(false);
     }
   };
 
+  // Print certificate.
   const printCertificate = (certificate) => {
     if (!certificate) return;
 
     const settings = certificate.templateSnapshot || {};
+
     const recipientTypeText =
       certificate.recipientType === "staff" ? "Staff" : "Student";
 
-    const safe = (value) =>
-      String(value ?? "-").replace(/[&<>"']/g, (character) => {
-        const entities = {
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#039;",
-        };
-        return entities[character];
-      });
-
-    const schoolName = safe(
+    const schoolName = escapeHtml(
       certificate.schoolName || "Adarsha Markaz Academy"
     );
 
-    const body = safe(settings.body || "");
-    const title = safe(
-      settings.title || certificateTypeLabel(certificate.certificateType)
+    const certificateNumber = escapeHtml(
+      certificate.certificateNumber
     );
 
-    const popup = window.open("", "_blank", "width=900,height=700");
+    const title = escapeHtml(
+      settings.title ||
+        certificateTypeLabel(certificate.certificateType)
+    );
+
+    const body = escapeHtml(
+      settings.body ||
+        certificate.purpose ||
+        certificate.remarks ||
+        ""
+    );
+
+    const popup = window.open(
+      "",
+      "_blank",
+      "width=900,height=700"
+    );
 
     if (!popup) {
-      window.alert("Browser popup block kar raha hai. Popup allow karein.");
+      window.alert(
+        "Browser popup block kar raha hai. Popup allow karein."
+      );
       return;
     }
 
@@ -301,23 +411,43 @@ export default function IssuedCertificatesPage() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${safe(certificate.certificateNumber)}</title>
+        <title>${certificateNumber}</title>
         <meta charset="UTF-8" />
+
         <style>
+          * {
+            box-sizing: border-box;
+          }
+
           body {
             font-family: Georgia, serif;
             color: #222;
             padding: 35px;
+            margin: 0;
           }
+
           .certificate {
             border: 8px double #333;
             min-height: 650px;
             padding: 40px;
             text-align: center;
           }
-          h1 { margin: 0 0 8px; font-size: 30px; }
-          h2 { margin: 35px 0; text-decoration: underline; }
-          .number { text-align: right; margin: 20px 0; }
+
+          h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+          }
+
+          h2 {
+            margin: 35px 0;
+            text-decoration: underline;
+          }
+
+          .number {
+            text-align: right;
+            margin: 20px 0;
+          }
+
           .body {
             font-size: 18px;
             line-height: 2;
@@ -325,68 +455,110 @@ export default function IssuedCertificatesPage() {
             white-space: pre-wrap;
             margin-top: 35px;
           }
+
           .meta {
             text-align: left;
             line-height: 1.9;
             margin-top: 25px;
           }
+
           .footer {
             margin-top: 60px;
             display: flex;
             justify-content: space-between;
             text-align: center;
+            gap: 20px;
           }
+
+          .revoked {
+            color: red;
+            font-weight: bold;
+            margin-top: 25px;
+          }
+
           @media print {
-            body { padding: 0; }
-            .certificate { min-height: 90vh; }
+            body {
+              padding: 0;
+            }
+
+            .certificate {
+              min-height: 90vh;
+            }
           }
         </style>
       </head>
+
       <body>
         <div class="certificate">
           <h1>${schoolName}</h1>
-          <p>${safe(settings.headerText || "")}</p>
+
+          <p>${escapeHtml(settings.headerText || "")}</p>
+
           <div class="number">
-            Certificate No: <strong>${safe(certificate.certificateNumber)}</strong>
+            Certificate No:
+            <strong>${certificateNumber}</strong>
           </div>
+
           <h2>${title}</h2>
+
           <div class="meta">
-            <strong>Recipient:</strong> ${safe(certificate.recipientName)}<br/>
-            <strong>Recipient Type:</strong> ${recipientTypeText}<br/>
-            <strong>Certificate Type:</strong> ${safe(certificateTypeLabel(certificate.certificateType))}<br/>
+            <strong>Recipient:</strong>
+            ${escapeHtml(certificate.recipientName)}<br/>
+
+            <strong>Recipient Type:</strong>
+            ${recipientTypeText}<br/>
+
+            <strong>Certificate Type:</strong>
+            ${escapeHtml(certificateTypeLabel(certificate.certificateType))}<br/>
+
             ${
               certificate.admissionNumber
-                ? `<strong>Admission No:</strong> ${safe(certificate.admissionNumber)}<br/>`
+                ? `<strong>Admission No:</strong> ${escapeHtml(certificate.admissionNumber)}<br/>`
                 : ""
             }
+
             ${
               certificate.className
-                ? `<strong>Class:</strong> ${safe(certificate.className)}<br/>`
+                ? `<strong>Class:</strong> ${escapeHtml(certificate.className)}<br/>`
                 : ""
             }
+
             ${
               certificate.session
-                ? `<strong>Session:</strong> ${safe(certificate.session)}<br/>`
+                ? `<strong>Session:</strong> ${escapeHtml(certificate.session)}<br/>`
                 : ""
             }
-            <strong>Issue Date:</strong> ${safe(formatDate(certificate.issueDate))}
+
+            <strong>Issue Date:</strong>
+            ${escapeHtml(formatDate(certificate.issueDate))}
           </div>
-          <div class="body">${body || safe(certificate.purpose || certificate.remarks || "")}</div>
+
+          <div class="body">${body}</div>
+
           ${
             certificate.status === "revoked"
-              ? `<p style="color:red;font-weight:bold;margin-top:25px">REVOKED CERTIFICATE - INVALID</p>`
+              ? `<p class="revoked">REVOKED CERTIFICATE - INVALID</p>`
               : ""
           }
-          <p style="margin-top:35px">${safe(settings.footerText || "")}</p>
+
+          <p style="margin-top:35px">
+            ${escapeHtml(settings.footerText || "")}
+          </p>
+
           <div class="footer">
-            <div>____________________<br/>Date</div>
             <div>
               ____________________<br/>
-              ${safe(settings.signatureName || "Principal")}<br/>
-              ${safe(settings.signatureDesignation || "Principal")}
+              Date
+            </div>
+
+            <div>
+              ____________________<br/>
+              ${escapeHtml(settings.signatureName || "Principal")}<br/>
+              ${escapeHtml(settings.signatureDesignation || "Principal")}
             </div>
           </div>
         </div>
+
         <script>
           window.onload = function () {
             window.print();
@@ -399,12 +571,20 @@ export default function IssuedCertificatesPage() {
     popup.document.close();
   };
 
+  // Reset all filters.
   const resetFilters = () => {
     setSearch("");
     setStatus("");
     setCertificateType("");
     setRecipientType("");
     setPage(1);
+  };
+
+  const closeDetails = () => {
+    if (actionLoading) return;
+
+    setSelectedCertificate(null);
+    setDetailsLoading(false);
   };
 
   const totalPages = Math.max(
@@ -414,16 +594,26 @@ export default function IssuedCertificatesPage() {
 
   const totalRecords = Number(pagination.total || 0);
 
+  const issuedCount = certificates.filter(
+    (item) => item.status === "issued"
+  ).length;
+
+  const revokedCount = certificates.filter(
+    (item) => item.status === "revoked"
+  ).length;
+
   const inputClass =
     "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
   return (
     <div className="space-y-6 p-4 md:p-6">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
             Issued Certificates
           </h1>
+
           <p className="mt-1 text-sm text-gray-500">
             Search, view, print aur revoke certificates.
           </p>
@@ -432,10 +622,13 @@ export default function IssuedCertificatesPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={fetchCertificates}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            onClick={() => fetchCertificates()}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <HiOutlineArrowPath className="h-4 w-4" />
+            <HiOutlineArrowPath
+              className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            />
             Refresh
           </button>
 
@@ -449,41 +642,76 @@ export default function IssuedCertificatesPage() {
         </div>
       </div>
 
+      {/* Error */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
+        <div className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p>{error}</p>
+
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="font-bold"
+            aria-label="Close error"
+          >
+            ×
+          </button>
         </div>
       )}
 
+      {/* Success notice */}
       {notice && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-          {notice}
+        <div className="flex items-start justify-between gap-3 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+          <p>{notice}</p>
+
+          <button
+            type="button"
+            onClick={() => setNotice("")}
+            className="font-bold"
+            aria-label="Close notification"
+          >
+            ×
+          </button>
         </div>
       )}
 
+      {/* Summary cards */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm text-gray-500">Total Matching Records</p>
+          <p className="text-sm text-gray-500">
+            Total Matching Records
+          </p>
+
           <p className="mt-1 text-2xl font-bold text-gray-900">
             {totalRecords}
           </p>
         </div>
+
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm text-gray-500">Issued on This Page</p>
+          <p className="text-sm text-gray-500">
+            Issued on This Page
+          </p>
+
           <p className="mt-1 text-2xl font-bold text-green-600">
-            {certificates.filter((item) => item.status === "issued").length}
+            {issuedCount}
           </p>
         </div>
+
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm text-gray-500">Revoked on This Page</p>
+          <p className="text-sm text-gray-500">
+            Revoked on This Page
+          </p>
+
           <p className="mt-1 text-2xl font-bold text-red-600">
-            {certificates.filter((item) => item.status === "revoked").length}
+            {revokedCount}
           </p>
         </div>
       </div>
 
+      {/* Search and filters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-4 font-semibold text-gray-900">Search & Filters</h2>
+        <h2 className="mb-4 font-semibold text-gray-900">
+          Search & Filters
+        </h2>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <input
@@ -519,6 +747,7 @@ export default function IssuedCertificatesPage() {
             }}
           >
             <option value="">All Certificate Types</option>
+
             {CERTIFICATE_TYPES.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
@@ -549,9 +778,13 @@ export default function IssuedCertificatesPage() {
         </button>
       </div>
 
+      {/* Certificate table */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="font-semibold text-gray-900">Certificate Records</h2>
+          <h2 className="font-semibold text-gray-900">
+            Certificate Records
+          </h2>
+
           <span className="text-xs text-gray-500">
             Page {page} of {totalPages}
           </span>
@@ -571,32 +804,51 @@ export default function IssuedCertificatesPage() {
               <table className="w-full min-w-[850px] text-left text-sm">
                 <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                   <tr>
-                    <th className="px-4 py-3">Certificate No.</th>
-                    <th className="px-4 py-3">Recipient</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3">Recipient Type</th>
-                    <th className="px-4 py-3">Issue Date</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">
+                      Certificate No.
+                    </th>
+                    <th className="px-4 py-3">
+                      Recipient
+                    </th>
+                    <th className="px-4 py-3">
+                      Type
+                    </th>
+                    <th className="px-4 py-3">
+                      Recipient Type
+                    </th>
+                    <th className="px-4 py-3">
+                      Issue Date
+                    </th>
+                    <th className="px-4 py-3">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-gray-100">
                   {certificates.map((certificate) => (
-                    <tr key={certificate._id} className="hover:bg-gray-50">
+                    <tr
+                      key={certificate._id}
+                      className="hover:bg-gray-50"
+                    >
                       <td className="px-4 py-3 font-semibold text-gray-900">
-                        {certificate.certificateNumber}
+                        {certificate.certificateNumber || "-"}
                       </td>
 
                       <td className="px-4 py-3">
                         <p className="font-medium text-gray-900">
-                          {certificate.recipientName}
+                          {certificate.recipientName || "-"}
                         </p>
+
                         {certificate.admissionNumber && (
                           <p className="text-xs text-gray-500">
                             {certificate.admissionNumber}
                           </p>
                         )}
+
                         {certificate.staffId && (
                           <p className="text-xs text-gray-500">
                             {certificate.staffId}
@@ -605,7 +857,9 @@ export default function IssuedCertificatesPage() {
                       </td>
 
                       <td className="px-4 py-3">
-                        {certificateTypeLabel(certificate.certificateType)}
+                        {certificateTypeLabel(
+                          certificate.certificateType
+                        )}
                       </td>
 
                       <td className="px-4 py-3 capitalize">
@@ -635,7 +889,9 @@ export default function IssuedCertificatesPage() {
                           <button
                             type="button"
                             title="View Details"
-                            onClick={() => openDetails(certificate._id)}
+                            onClick={() =>
+                              openDetails(certificate._id)
+                            }
                             className="rounded-lg border border-gray-200 p-2 text-blue-600 hover:bg-blue-50"
                           >
                             <HiOutlineEye className="h-4 w-4" />
@@ -644,7 +900,9 @@ export default function IssuedCertificatesPage() {
                           <button
                             type="button"
                             title="Print Certificate"
-                            onClick={() => printCertificate(certificate)}
+                            onClick={() =>
+                              printCertificate(certificate)
+                            }
                             className="rounded-lg border border-gray-200 p-2 text-gray-700 hover:bg-gray-100"
                           >
                             <HiOutlinePrinter className="h-4 w-4" />
@@ -655,8 +913,10 @@ export default function IssuedCertificatesPage() {
                               type="button"
                               title="Revoke Certificate"
                               disabled={actionLoading}
-                              onClick={() => revokeCertificate(certificate)}
-                              className="rounded-lg border border-gray-200 p-2 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                              onClick={() =>
+                                revokeCertificate(certificate)
+                              }
+                              className="rounded-lg border border-gray-200 p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <HiOutlineXMark className="h-4 w-4" />
                             </button>
@@ -669,6 +929,7 @@ export default function IssuedCertificatesPage() {
               </table>
             </div>
 
+            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
               <p className="text-sm text-gray-500">
                 Total records: {totalRecords}
@@ -678,8 +939,10 @@ export default function IssuedCertificatesPage() {
                 <button
                   type="button"
                   disabled={page <= 1 || loading}
-                  onClick={() => setPage((previous) => previous - 1)}
-                  className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
+                  onClick={() =>
+                    setPage((previous) => Math.max(1, previous - 1))
+                  }
+                  className="rounded-lg border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -691,8 +954,12 @@ export default function IssuedCertificatesPage() {
                 <button
                   type="button"
                   disabled={page >= totalPages || loading}
-                  onClick={() => setPage((previous) => previous + 1)}
-                  className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
+                  onClick={() =>
+                    setPage((previous) =>
+                      Math.min(totalPages, previous + 1)
+                    )
+                  }
+                  className="rounded-lg border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
                 </button>
@@ -702,6 +969,7 @@ export default function IssuedCertificatesPage() {
         )}
       </div>
 
+      {/* Certificate details modal */}
       {(detailsLoading || selectedCertificate) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
@@ -712,8 +980,10 @@ export default function IssuedCertificatesPage() {
 
               <button
                 type="button"
-                onClick={() => setSelectedCertificate(null)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                onClick={closeDetails}
+                disabled={actionLoading}
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+                aria-label="Close details"
               >
                 <HiOutlineXMark className="h-5 w-5" />
               </button>
@@ -726,7 +996,10 @@ export default function IssuedCertificatesPage() {
             ) : (
               <div className="space-y-5 p-5">
                 <div className="rounded-lg bg-gray-50 p-4">
-                  <p className="text-xs text-gray-500">Certificate Number</p>
+                  <p className="text-xs text-gray-500">
+                    Certificate Number
+                  </p>
+
                   <p className="mt-1 text-lg font-bold text-gray-900">
                     {selectedCertificate?.certificateNumber || "-"}
                   </p>
@@ -737,53 +1010,68 @@ export default function IssuedCertificatesPage() {
                     label="Recipient Name"
                     value={selectedCertificate?.recipientName}
                   />
+
                   <Detail
                     label="Recipient Type"
                     value={selectedCertificate?.recipientType}
                   />
+
                   <Detail
                     label="Certificate Type"
                     value={certificateTypeLabel(
                       selectedCertificate?.certificateType
                     )}
                   />
+
                   <Detail
                     label="Admission Number"
                     value={selectedCertificate?.admissionNumber}
                   />
+
                   <Detail
                     label="Staff ID"
                     value={selectedCertificate?.staffId}
                   />
+
                   <Detail
                     label="Designation"
                     value={selectedCertificate?.designation}
                   />
+
                   <Detail
                     label="Class"
                     value={selectedCertificate?.className}
                   />
+
                   <Detail
                     label="Session"
                     value={selectedCertificate?.session}
                   />
+
                   <Detail
                     label="Issue Date"
-                    value={formatDate(selectedCertificate?.issueDate)}
+                    value={formatDate(
+                      selectedCertificate?.issueDate
+                    )}
                   />
+
                   <Detail
                     label="Template"
                     value={selectedCertificate?.templateName}
                   />
+
                   <Detail
                     label="Status"
                     value={selectedCertificate?.status}
                   />
+
                   <Detail
                     label="Revoked At"
                     value={
                       selectedCertificate?.revokedAt
-                        ? formatDate(selectedCertificate.revokedAt)
+                        ? formatDate(
+                            selectedCertificate.revokedAt
+                          )
                         : "-"
                     }
                   />
@@ -793,6 +1081,7 @@ export default function IssuedCertificatesPage() {
                   label="Purpose"
                   value={selectedCertificate?.purpose}
                 />
+
                 <Detail
                   label="Remarks"
                   value={selectedCertificate?.remarks}
@@ -803,7 +1092,8 @@ export default function IssuedCertificatesPage() {
                     <p className="text-sm font-semibold text-red-800">
                       Revocation Reason
                     </p>
-                    <p className="mt-1 text-sm text-red-700">
+
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-red-700">
                       {selectedCertificate.revokedReason || "-"}
                     </p>
                   </div>
@@ -812,7 +1102,9 @@ export default function IssuedCertificatesPage() {
                 <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
                   <button
                     type="button"
-                    onClick={() => printCertificate(selectedCertificate)}
+                    onClick={() =>
+                      printCertificate(selectedCertificate)
+                    }
                     className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50"
                   >
                     <HiOutlinePrinter className="h-4 w-4" />
@@ -823,10 +1115,14 @@ export default function IssuedCertificatesPage() {
                     <button
                       type="button"
                       disabled={actionLoading}
-                      onClick={() => revokeCertificate(selectedCertificate)}
-                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                      onClick={() =>
+                        revokeCertificate(selectedCertificate)
+                      }
+                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {actionLoading ? "Please wait..." : "Revoke Certificate"}
+                      {actionLoading
+                        ? "Please wait..."
+                        : "Revoke Certificate"}
                     </button>
                   )}
                 </div>
@@ -839,10 +1135,14 @@ export default function IssuedCertificatesPage() {
   );
 }
 
+// Reusable detail field.
 function Detail({ label, value }) {
   return (
     <div>
-      <p className="text-xs font-medium text-gray-500">{label}</p>
+      <p className="text-xs font-medium text-gray-500">
+        {label}
+      </p>
+
       <p className="mt-1 break-words text-sm font-medium text-gray-900">
         {value || "-"}
       </p>

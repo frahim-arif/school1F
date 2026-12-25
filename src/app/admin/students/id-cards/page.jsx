@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
   Search,
@@ -32,6 +32,43 @@ const SCHOOL = {
   affiliation: "Affiliated to Markazul Ma'arif, Hojai",
 };
 
+function getStudentList(data) {
+  const candidates = [
+    data,
+    data?.students,
+    data?.data?.students,
+    data?.data,
+    data?._data?.students,
+    data?._data,
+  ];
+
+  return candidates.find(Array.isArray) || null;
+}
+
+function getFullName(student) {
+  return [
+    student?.firstName,
+    student?.middleName,
+    student?.lastName,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function escapeHtml(value) {
+  return String(value ?? "-").replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+
+    return entities[character];
+  });
+}
+
 export default function StudentIDCardsPage() {
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
@@ -41,105 +78,162 @@ export default function StudentIDCardsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadStudents = async () => {
+  const loadStudents = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error(
+          "Admin session nahi mila. Please dobara login karein."
+        );
+      }
+
       const response = await fetch(`${API_ROOT}/students`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
         cache: "no-store",
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
-        throw new Error(data.message || "Students load nahi hue.");
+      if (
+        !response.ok ||
+        data?.success === false ||
+        data?._status === false
+      ) {
+        throw new Error(
+          data?.message ||
+            data?._message ||
+            `Students load nahi hue. Error: ${response.status}`
+        );
       }
 
-      const list = Array.isArray(data)
-        ? data
-        : data.students || data.data?.students || data.data || [];
+      const list = getStudentList(data);
 
-      if (!Array.isArray(list)) {
+      if (!list) {
         throw new Error("Students API response format sahi nahi hai.");
       }
 
       setStudents(list);
+
+      const validIds = new Set(
+        list.map((student) => student._id).filter(Boolean)
+      );
+
+      setSelected((current) =>
+        current.filter((id) => validIds.has(id))
+      );
     } catch (err) {
       setError(err.message || "Students load karne mein error aaya.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadStudents();
-  }, []);
+  }, [loadStudents]);
 
-  const classes = useMemo(
-    () =>
-      [
-        ...new Set(
-          students.map((s) => s.className).filter(Boolean)
-        ),
-      ].sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true })
+  const classes = useMemo(() => {
+    return [
+      ...new Set(
+        students
+          .map((student) => student.className)
+          .filter(Boolean)
       ),
-    [students]
-  );
+    ].sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true })
+    );
+  }, [students]);
 
-  const sessions = useMemo(
-    () => [...new Set(students.map((s) => s.session).filter(Boolean))].sort(),
-    [students]
-  );
+  const sessions = useMemo(() => {
+    return [
+      ...new Set(
+        students
+          .map((student) => student.session)
+          .filter(Boolean)
+      ),
+    ].sort();
+  }, [students]);
 
   const filteredStudents = useMemo(() => {
     const term = search.trim().toLowerCase();
 
     return students.filter((student) => {
-      const fullName =
-        `${student.firstName || ""} ${student.lastName || ""}`.trim();
+      const fullName = getFullName(student).toLowerCase();
 
       const matchesSearch =
         !term ||
-        fullName.toLowerCase().includes(term) ||
+        fullName.includes(term) ||
         String(student.admissionNo || "").toLowerCase().includes(term) ||
         String(student.rollNo ?? "").toLowerCase().includes(term) ||
-        String(student.fatherName || "").toLowerCase().includes(term);
+        String(student.fatherName || "").toLowerCase().includes(term) ||
+        String(student.phone || "").toLowerCase().includes(term);
 
       const matchesClass =
-        classFilter === "All" || student.className === classFilter;
+        classFilter === "All" ||
+        student.className === classFilter;
 
       const matchesSession =
-        sessionFilter === "All" || student.session === sessionFilter;
+        sessionFilter === "All" ||
+        student.session === sessionFilter;
 
       return matchesSearch && matchesClass && matchesSession;
     });
   }, [students, search, classFilter, sessionFilter]);
 
-  const selectedStudents = students.filter((student) =>
-    selected.includes(student._id)
-  );
+  const selectedStudents = useMemo(() => {
+    const selectedSet = new Set(selected);
+
+    return students.filter((student) =>
+      selectedSet.has(student._id)
+    );
+  }, [students, selected]);
+
+  const allVisibleSelected =
+    filteredStudents.length > 0 &&
+    filteredStudents.every((student) =>
+      selected.includes(student._id)
+    );
 
   const toggleStudent = (id) => {
+    if (!id) return;
+
     setSelected((current) =>
       current.includes(id)
         ? current.filter((item) => item !== id)
         : [...current, id]
     );
+
+    setError("");
   };
 
   const toggleAll = () => {
-    const visibleIds = filteredStudents.map((s) => s._id);
-    const allSelected =
-      visibleIds.length > 0 &&
-      visibleIds.every((id) => selected.includes(id));
+    const visibleIds = filteredStudents
+      .map((student) => student._id)
+      .filter(Boolean);
 
-    setSelected((current) =>
-      allSelected
-        ? current.filter((id) => !visibleIds.includes(id))
-        : [...new Set([...current, ...visibleIds])]
-    );
+    if (!visibleIds.length) return;
+
+    setSelected((current) => {
+      const allSelected = visibleIds.every((id) =>
+        current.includes(id)
+      );
+
+      if (allSelected) {
+        return current.filter((id) => !visibleIds.includes(id));
+      }
+
+      return [...new Set([...current, ...visibleIds])];
+    });
+
+    setError("");
   };
 
   const printCards = () => {
@@ -156,6 +250,11 @@ export default function StudentIDCardsPage() {
     setSearch("");
     setClassFilter("All");
     setSessionFilter("All");
+  };
+
+  const clearSelection = () => {
+    setSelected([]);
+    setError("");
   };
 
   return (
@@ -240,17 +339,22 @@ export default function StudentIDCardsPage() {
 
         <div className="flex flex-wrap gap-2">
           <button
+            type="button"
             onClick={loadStudents}
             disabled={loading}
             className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
           >
-            <RefreshCw size={16} />
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
             Refresh
           </button>
 
           <button
+            type="button"
             onClick={printCards}
-            disabled={!selectedStudents.length}
+            disabled={!selectedStudents.length || loading}
             className="flex items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Printer size={17} />
@@ -282,7 +386,7 @@ export default function StudentIDCardsPage() {
 
       {/* FILTERS */}
       <section className="no-print mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="font-bold text-slate-800">
             Search & Filter Students
           </h2>
@@ -304,6 +408,7 @@ export default function StudentIDCardsPage() {
             />
 
             <input
+              type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Name, admission no., roll no. search..."
@@ -317,6 +422,7 @@ export default function StudentIDCardsPage() {
             className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
           >
             <option value="All">All Classes</option>
+
             {classes.map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -330,6 +436,7 @@ export default function StudentIDCardsPage() {
             className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
           >
             <option value="All">All Sessions</option>
+
             {sessions.map((session) => (
               <option key={session} value={session}>
                 {session}
@@ -345,19 +452,20 @@ export default function StudentIDCardsPage() {
             disabled={!filteredStudents.length}
             className="flex items-center gap-2 text-sm font-semibold text-emerald-800 disabled:opacity-40"
           >
-            {filteredStudents.length > 0 &&
-            filteredStudents.every((s) => selected.includes(s._id)) ? (
+            {allVisibleSelected ? (
               <CheckSquare size={18} />
             ) : (
               <Square size={18} />
             )}
+
             Select all filtered students
           </button>
 
           <button
             type="button"
-            onClick={() => setSelected([])}
-            className="text-sm font-semibold text-slate-500 hover:text-slate-900"
+            onClick={clearSelection}
+            disabled={!selected.length}
+            className="text-sm font-semibold text-slate-500 hover:text-slate-900 disabled:opacity-40"
           >
             Clear Selection
           </button>
@@ -366,8 +474,17 @@ export default function StudentIDCardsPage() {
 
       {/* ERROR */}
       {error && (
-        <div className="no-print mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
+        <div className="no-print mb-4 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <span>{error}</span>
+
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="shrink-0 font-bold"
+            aria-label="Close error"
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -382,12 +499,24 @@ export default function StudentIDCardsPage() {
             size={42}
             className="mx-auto mb-3 text-slate-300"
           />
+
           <h3 className="font-bold text-slate-700">
             No Students Found
           </h3>
+
           <p className="mt-1 text-sm text-slate-500">
             Search ya filter change karke dobara try karein.
           </p>
+
+          {error && (
+            <button
+              type="button"
+              onClick={loadStudents}
+              className="mt-4 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Try Again
+            </button>
+          )}
         </div>
       ) : (
         <section className="no-print overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -422,13 +551,13 @@ export default function StudentIDCardsPage() {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleStudent(student._id)}
-                          aria-label={`Select ${student.firstName || "student"}`}
+                          aria-label={`Select ${getFullName(student) || "student"}`}
                           className="h-4 w-4 accent-emerald-800"
                         />
                       </td>
 
                       <td className="px-4 py-3 font-semibold">
-                        {student.firstName} {student.lastName || ""}
+                        {getFullName(student) || "-"}
                       </td>
 
                       <td className="px-4 py-3">
@@ -517,7 +646,7 @@ export default function StudentIDCardsPage() {
                     {student.photo ? (
                       <img
                         src={student.photo}
-                        alt={`${student.firstName || "Student"} photo`}
+                        alt={`${getFullName(student) || "Student"} photo`}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -530,7 +659,7 @@ export default function StudentIDCardsPage() {
                   <div className="min-w-0 flex-1 space-y-2 text-[9px] leading-tight">
                     <InfoRow
                       label="Name"
-                      value={`${student.firstName || ""} ${student.lastName || ""}`.trim()}
+                      value={getFullName(student)}
                     />
 
                     <InfoRow
@@ -576,12 +705,14 @@ export default function StudentIDCardsPage() {
                     <p className="font-bold text-slate-800">
                       SCHOOL IDENTITY CARD
                     </p>
+
                     <p>If found, please return to school.</p>
                     <p>{SCHOOL.address}</p>
                   </div>
 
                   <div className="min-w-[95px] text-center">
                     <div className="mb-1 border-t border-slate-700" />
+
                     <p className="text-[8px] font-bold text-slate-800">
                       Principal's Signature
                     </p>
@@ -607,8 +738,13 @@ function StatCard({ icon, label, value }) {
       </div>
 
       <div>
-        <p className="text-xs font-medium text-slate-500">{label}</p>
-        <p className="text-xl font-extrabold">{value}</p>
+        <p className="text-xs font-medium text-slate-500">
+          {label}
+        </p>
+
+        <p className="text-xl font-extrabold">
+          {value}
+        </p>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   HiOutlineDocumentCheck,
@@ -14,7 +14,10 @@ import {
   HiOutlineExclamationCircle,
 } from "react-icons/hi2";
 
-const API_BASE = "https://school1b.onrender.com/api";
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://school1b.onrender.com/api"
+).replace(/\/+$/, "").replace(/\/api$/i, "") + "/api";
 
 const menuItems = [
   {
@@ -55,86 +58,139 @@ const menuItems = [
   },
 ];
 
+async function readResponse(response) {
+  const result = await response.json().catch(() => ({}));
+
+  if (
+    !response.ok ||
+    result?.success === false ||
+    result?._status === false
+  ) {
+    throw new Error(
+      result?._message ||
+        result?.message ||
+        result?.error ||
+        `Request failed (${response.status})`
+    );
+  }
+
+  return result;
+}
+
+function getCertificates(result) {
+  const data = result?._data ?? result?.data ?? result;
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.certificates)) return data.certificates;
+  if (Array.isArray(data?.data?.certificates)) {
+    return data.data.certificates;
+  }
+
+  return [];
+}
+
 export default function CertificateDashboardPage() {
   const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
-  const fetchCertificates = async () => {
+  const fetchCertificates = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("adminToken")
-          : null;
+      // Same token key used by admin login.
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error(
+          "Admin login session nahi mila. Please dobara login karein."
+        );
+      }
 
       const response = await fetch(
         `${API_BASE}/certificates?page=1&limit=100`,
         {
+          method: "GET",
           headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
           },
           cache: "no-store",
         }
       );
 
-      const result = await response.json();
-
-      if (!response.ok || result._status === false) {
-        throw new Error(
-          result._message || "Unable to load certificates."
-        );
-      }
-
-      const data = result._data;
-      const rows = Array.isArray(data)
-        ? data
-        : data?.certificates || [];
+      const result = await readResponse(response);
+      const rows = getCertificates(result);
 
       setCertificates(rows);
     } catch (err) {
+      setCertificates([]);
       setError(
         err.message ||
-          "Certificates load nahi ho paaye. Backend connection check karo."
+          "Certificates load nahi ho paaye. Backend connection check karein."
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchCertificates();
-  }, []);
+  }, [fetchCertificates]);
 
-  const issuedCount = certificates.filter(
-    (item) => item.status === "issued"
-  ).length;
+  const issuedCount = useMemo(
+    () =>
+      certificates.filter((item) => item.status === "issued").length,
+    [certificates]
+  );
 
-  const revokedCount = certificates.filter(
-    (item) => item.status === "revoked"
-  ).length;
+  const revokedCount = useMemo(
+    () =>
+      certificates.filter((item) => item.status === "revoked").length,
+    [certificates]
+  );
 
-  const studentCount = certificates.filter(
-    (item) => item.recipientType === "student"
-  ).length;
+  const studentCount = useMemo(
+    () =>
+      certificates.filter((item) => item.recipientType === "student").length,
+    [certificates]
+  );
 
-  const staffCount = certificates.filter(
-    (item) => item.recipientType === "staff"
-  ).length;
+  const staffCount = useMemo(
+    () =>
+      certificates.filter((item) => item.recipientType === "staff").length,
+    [certificates]
+  );
 
-  const filteredCertificates = certificates.filter((item) => {
-    const query = search.toLowerCase();
+  const filteredCertificates = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-    return (
-      (item.recipientName || "").toLowerCase().includes(query) ||
-      (item.certificateNumber || "").toLowerCase().includes(query) ||
-      (item.certificateType || "").toLowerCase().includes(query) ||
-      (item.admissionNumber || "").toLowerCase().includes(query)
-    );
+    if (!query) return certificates;
+
+    return certificates.filter((item) => {
+      return (
+        (item.recipientName || "").toLowerCase().includes(query) ||
+        (item.certificateNumber || "").toLowerCase().includes(query) ||
+        (item.certificateType || "").toLowerCase().includes(query) ||
+        (item.admissionNumber || "").toLowerCase().includes(query)
+      );
+    });
+  }, [certificates, search]);
+
+
+  const formatDate = (date) => {
+  if (!date) return "—";
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
   });
+};
 
   const stats = [
     {
@@ -163,19 +219,7 @@ export default function CertificateDashboardPage() {
     },
   ];
 
-  const formatDate = (date) => {
-    if (!date) return "—";
-
-    const parsedDate = new Date(date);
-
-    if (Number.isNaN(parsedDate.getTime())) return "—";
-
-    return parsedDate.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
+  
 
   return (
     <div className="min-h-screen space-y-6 bg-slate-50 p-4 text-slate-800 sm:p-6 lg:p-8">
@@ -197,6 +241,7 @@ export default function CertificateDashboardPage() {
 
         <div className="flex flex-wrap gap-3">
           <button
+            type="button"
             onClick={fetchCertificates}
             disabled={loading}
             className="inline-flex items-center gap-2 border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
@@ -232,8 +277,10 @@ export default function CertificateDashboardPage() {
           </div>
 
           <button
+            type="button"
             onClick={fetchCertificates}
-            className="self-start border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 sm:self-auto"
+            disabled={loading}
+            className="self-start border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 sm:self-auto"
           >
             Try Again
           </button>
@@ -292,6 +339,7 @@ export default function CertificateDashboardPage() {
           <h2 className="text-lg font-bold text-slate-900">
             Certificate Management
           </h2>
+
           <p className="mt-1 text-sm text-slate-500">
             Open a section to manage its records.
           </p>
@@ -338,6 +386,7 @@ export default function CertificateDashboardPage() {
             <h2 className="font-bold text-slate-900">
               Recent Certificates
             </h2>
+
             <p className="mt-1 text-sm text-slate-500">
               Recently created certificate records.
             </p>
@@ -395,10 +444,7 @@ export default function CertificateDashboardPage() {
                 </tr>
               ) : filteredCertificates.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-12 text-center"
-                  >
+                  <td colSpan={6} className="px-5 py-12 text-center">
                     <HiOutlineDocumentCheck className="mx-auto h-9 w-9 text-slate-300" />
 
                     <p className="mt-3 font-semibold text-slate-700">
@@ -411,9 +457,9 @@ export default function CertificateDashboardPage() {
                   </td>
                 </tr>
               ) : (
-                filteredCertificates.slice(0, 10).map((item) => (
+                filteredCertificates.slice(0, 10).map((item, index) => (
                   <tr
-                    key={item._id}
+                    key={item._id || item.certificateNumber || index}
                     className="hover:bg-slate-50"
                   >
                     <td className="px-5 py-4 font-semibold text-slate-800">
@@ -424,18 +470,14 @@ export default function CertificateDashboardPage() {
                       <p className="font-semibold text-slate-800">
                         {item.recipientName || "—"}
                       </p>
+
                       <p className="mt-1 text-xs text-slate-500">
-                        {item.recipientType === "staff"
-                          ? "Staff"
-                          : "Student"}
+                        {item.recipientType === "staff" ? "Staff" : "Student"}
                       </p>
                     </td>
 
                     <td className="px-5 py-4 capitalize text-slate-600">
-                      {(item.certificateType || "other").replace(
-                        /-/g,
-                        " "
-                      )}
+                      {(item.certificateType || "other").replace(/-/g, " ")}
                     </td>
 
                     <td className="px-5 py-4 text-slate-600">
@@ -447,10 +489,12 @@ export default function CertificateDashboardPage() {
                         className={`inline-flex px-2.5 py-1 text-xs font-semibold ${
                           item.status === "issued"
                             ? "bg-emerald-50 text-emerald-700"
-                            : "bg-red-50 text-red-700"
+                            : item.status === "revoked"
+                              ? "bg-red-50 text-red-700"
+                              : "bg-slate-100 text-slate-700"
                         }`}
                       >
-                        {item.status === "issued" ? "Issued" : "Revoked"}
+                        {item.status || "Unknown"}
                       </span>
                     </td>
 
