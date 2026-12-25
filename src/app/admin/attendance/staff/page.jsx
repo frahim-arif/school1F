@@ -44,17 +44,20 @@ async function readApiResponse(response) {
   return data;
 }
 
+// India date: YYYY-MM-DD
 function getLocalDate() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 function getStaffName(staff) {
-  if (!staff || typeof staff === "string") return "Unknown Staff";
+  if (!staff || typeof staff === "string") {
+    return "Unknown Staff";
+  }
 
   if (staff.name) return staff.name;
 
@@ -68,9 +71,11 @@ function getStaffId(record) {
   const staff = record.staffId || record.staff;
 
   if (typeof staff === "string") return staff;
+
   return staff?._id || staff?.id || "";
 }
 
+// India time: 12-hour format
 function formatTime(value) {
   if (!value) return "—";
 
@@ -79,6 +84,7 @@ function formatTime(value) {
   if (Number.isNaN(date.getTime())) return "—";
 
   return date.toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
@@ -89,10 +95,14 @@ function getStatusStyle(status) {
   switch (status) {
     case "Present":
       return "border-green-200 bg-green-50 text-green-700";
+
     case "Absent":
       return "border-red-200 bg-red-50 text-red-700";
+
     case "Late":
       return "border-amber-200 bg-amber-50 text-amber-700";
+
+    case "Not Marked":
     default:
       return "border-slate-200 bg-slate-50 text-slate-600";
   }
@@ -103,9 +113,11 @@ function getActionStyle(status, selected) {
     Present: selected
       ? "border-green-600 bg-green-600 text-white shadow-sm"
       : "border-green-200 bg-green-50 text-green-700 hover:bg-green-100",
+
     Late: selected
       ? "border-amber-500 bg-amber-500 text-white shadow-sm"
       : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
+
     Absent: selected
       ? "border-red-600 bg-red-600 text-white shadow-sm"
       : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
@@ -116,13 +128,14 @@ function getActionStyle(status, selected) {
 
 export default function StaffAttendancePage() {
   const [search, setSearch] = useState("");
-  const [date, setDate] = useState(getLocalDate());
+  const [date, setDate] = useState(getLocalDate);
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Load attendance
   const loadAttendance = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -142,18 +155,14 @@ export default function StaffAttendancePage() {
 
       const data = await readApiResponse(response);
 
-      if (!response.ok || data.success === false) {
-        throw new Error(
-          data.message || "Attendance load nahi ho saki."
-        );
-      }
-
       const records = Array.isArray(data)
         ? data
         : data.attendance || data.records || [];
 
       setAttendance(Array.isArray(records) ? records : []);
     } catch (err) {
+      setAttendance([]);
+
       setError(
         `${err.message || "Attendance load nahi ho saki."} Backend: ${API_BASE}`
       );
@@ -166,30 +175,42 @@ export default function StaffAttendancePage() {
     loadAttendance();
   }, [loadAttendance]);
 
+  // Attendance summary
   const summary = {
     total: attendance.length,
+
     present: attendance.filter(
       (item) => item.status === "Present"
     ).length,
+
     absent: attendance.filter(
       (item) => item.status === "Absent"
     ).length,
+
     late: attendance.filter(
       (item) => item.status === "Late"
     ).length,
+
+    notMarked: attendance.filter(
+      (item) => !item.status || item.status === "Not Marked"
+    ).length,
   };
 
+  // Search staff
   const filteredStaff = attendance.filter((record) => {
     const staff = record.staffId || record.staff || record;
+
     const name = getStaffName(staff);
     const role = staff?.designation || staff?.role || "";
     const department = staff?.department || "";
 
-    const searchText = `${name} ${role} ${department}`.toLowerCase();
+    const searchText =
+      `${name} ${role} ${department}`.toLowerCase();
 
     return searchText.includes(search.trim().toLowerCase());
   });
 
+  // Save attendance / check-in / check-out
   async function sendAttendanceRequest(endpoint, staffId, status) {
     if (!staffId) {
       setError("Staff ID nahi mili. Staff record check karein.");
@@ -218,13 +239,10 @@ export default function StaffAttendancePage() {
 
       const data = await readApiResponse(response);
 
-      if (!response.ok || data.success === false) {
-        throw new Error(
-          data.message || "Attendance save nahi ho saki."
-        );
-      }
+      setNotice(
+        data.message || "Attendance successfully update ho gayi."
+      );
 
-      setNotice(data.message || "Attendance successfully update ho gayi.");
       await loadAttendance();
     } catch (err) {
       setError(err.message || "Request complete nahi ho saki.");
@@ -235,8 +253,47 @@ export default function StaffAttendancePage() {
 
   const actionStatuses = ["Present", "Late", "Absent"];
 
+  const summaryCards = [
+    {
+      title: "Total Staff",
+      value: summary.total,
+      icon: Users,
+      iconBg: "bg-indigo-50",
+      color: "text-indigo-600",
+    },
+    {
+      title: "Present",
+      value: summary.present,
+      icon: CheckCircle2,
+      iconBg: "bg-green-50",
+      color: "text-green-600",
+    },
+    {
+      title: "Absent",
+      value: summary.absent,
+      icon: XCircle,
+      iconBg: "bg-red-50",
+      color: "text-red-600",
+    },
+    {
+      title: "Late",
+      value: summary.late,
+      icon: Clock3,
+      iconBg: "bg-amber-50",
+      color: "text-amber-600",
+    },
+    {
+      title: "Not Marked",
+      value: summary.notMarked,
+      icon: AlertCircle,
+      iconBg: "bg-slate-100",
+      color: "text-slate-600",
+    },
+  ];
+
   return (
     <div className="min-h-screen space-y-6 bg-slate-50/70 p-1 sm:p-3">
+
       {/* Header */}
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
         <div>
@@ -249,6 +306,7 @@ export default function StaffAttendancePage() {
               <h1 className="text-2xl font-black tracking-tight text-slate-800 sm:text-3xl">
                 Staff Attendance
               </h1>
+
               <p className="mt-1 text-sm text-slate-500">
                 Manage daily attendance of school staff
               </p>
@@ -258,7 +316,11 @@ export default function StaffAttendancePage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm">
-            <CalendarDays size={18} className="shrink-0 text-indigo-600" />
+            <CalendarDays
+              size={18}
+              className="shrink-0 text-indigo-600"
+            />
+
             <input
               type="date"
               value={date}
@@ -283,13 +345,14 @@ export default function StaffAttendancePage() {
         </div>
       </div>
 
-      {/* Messages */}
+      {/* Error Message */}
       {error && (
         <div
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
           <AlertCircle size={20} className="mt-0.5 shrink-0" />
+
           <div className="min-w-0">
             <p className="font-bold">Request failed</p>
             <p className="mt-1 break-words">{error}</p>
@@ -297,6 +360,7 @@ export default function StaffAttendancePage() {
         </div>
       )}
 
+      {/* Success Message */}
       {notice && (
         <div
           role="status"
@@ -308,37 +372,8 @@ export default function StaffAttendancePage() {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {[
-          {
-            title: "Total Staff",
-            value: summary.total,
-            icon: Users,
-            iconBg: "bg-indigo-50",
-            color: "text-indigo-600",
-          },
-          {
-            title: "Present",
-            value: summary.present,
-            icon: CheckCircle2,
-            iconBg: "bg-green-50",
-            color: "text-green-600",
-          },
-          {
-            title: "Absent",
-            value: summary.absent,
-            icon: XCircle,
-            iconBg: "bg-red-50",
-            color: "text-red-600",
-          },
-          {
-            title: "Late",
-            value: summary.late,
-            icon: Clock3,
-            iconBg: "bg-amber-50",
-            color: "text-amber-600",
-          },
-        ].map((card) => {
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+        {summaryCards.map((card) => {
           const Icon = card.icon;
 
           return (
@@ -368,12 +403,14 @@ export default function StaffAttendancePage() {
 
       {/* Attendance List */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
         {/* List Header */}
         <div className="flex flex-col gap-4 border-b border-slate-200 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-black text-slate-800">
               Staff Attendance List
             </h2>
+
             <p className="mt-1 text-sm text-slate-500">
               Attendance date: {date}
             </p>
@@ -381,6 +418,7 @@ export default function StaffAttendancePage() {
 
           <label className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 lg:max-w-xs">
             <Search size={18} className="shrink-0 text-slate-400" />
+
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -395,13 +433,33 @@ export default function StaffAttendancePage() {
           <table className="w-full min-w-[1050px] border-collapse text-left">
             <thead className="bg-slate-50">
               <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wide text-slate-500">
-                <th className="whitespace-nowrap px-5 py-4">Staff Name</th>
-                <th className="whitespace-nowrap px-5 py-4">Role</th>
-                <th className="whitespace-nowrap px-5 py-4">Department</th>
-                <th className="whitespace-nowrap px-5 py-4">Check In</th>
-                <th className="whitespace-nowrap px-5 py-4">Check Out</th>
-                <th className="whitespace-nowrap px-5 py-4">Status</th>
-                <th className="min-w-[310px] px-5 py-4">Actions</th>
+                <th className="whitespace-nowrap px-5 py-4">
+                  Staff Name
+                </th>
+
+                <th className="whitespace-nowrap px-5 py-4">
+                  Role
+                </th>
+
+                <th className="whitespace-nowrap px-5 py-4">
+                  Department
+                </th>
+
+                <th className="whitespace-nowrap px-5 py-4">
+                  Check In
+                </th>
+
+                <th className="whitespace-nowrap px-5 py-4">
+                  Check Out
+                </th>
+
+                <th className="whitespace-nowrap px-5 py-4">
+                  Status
+                </th>
+
+                <th className="min-w-[310px] px-5 py-4">
+                  Actions
+                </th>
               </tr>
             </thead>
 
@@ -413,14 +471,20 @@ export default function StaffAttendancePage() {
                     className="px-5 py-14 text-center text-sm text-slate-500"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <RefreshCw size={17} className="animate-spin" />
+                      <RefreshCw
+                        size={17}
+                        className="animate-spin"
+                      />
                       Loading staff attendance...
                     </span>
                   </td>
                 </tr>
               ) : filteredStaff.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-14 text-center">
+                  <td
+                    colSpan={7}
+                    className="px-5 py-14 text-center"
+                  >
                     <div className="mx-auto flex max-w-md flex-col items-center">
                       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                         <UserRound size={23} />
@@ -435,7 +499,7 @@ export default function StaffAttendancePage() {
                       <p className="mt-1 text-sm text-slate-500">
                         {search
                           ? "Search mein doosra naam ya department try karein."
-                          : "Selected date ke liye staff attendance records available nahi hain."}
+                          : "Selected date ke liye staff available nahi hain."}
                       </p>
 
                       <button
@@ -451,7 +515,9 @@ export default function StaffAttendancePage() {
                 </tr>
               ) : (
                 filteredStaff.map((record, index) => {
-                  const staff = record.staffId || record.staff || record;
+                  const staff =
+                    record.staffId || record.staff || record;
+
                   const staffId = getStaffId(record);
                   const name = getStaffName(staff);
 
@@ -462,7 +528,9 @@ export default function StaffAttendancePage() {
                     "—";
 
                   const department = staff?.department || "—";
-                  const status = record.status || "Absent";
+
+                  const status = record.status || "Not Marked";
+
                   const isSaving = savingId === staffId;
 
                   return (
@@ -470,11 +538,12 @@ export default function StaffAttendancePage() {
                       key={staffId || record._id || index}
                       className="transition hover:bg-slate-50/80"
                     >
-                      {/* Name */}
+                      {/* Staff Name */}
                       <td className="px-5 py-4">
                         <div className="font-bold text-slate-800">
                           {name}
                         </div>
+
                         {staff?.staffId && (
                           <div className="mt-1 text-xs text-slate-400">
                             ID: {staff.staffId}
@@ -505,9 +574,7 @@ export default function StaffAttendancePage() {
                       {/* Status */}
                       <td className="px-5 py-4">
                         <span
-                          className={`inline-flex whitespace-nowrap items-center rounded-lg border px-3 py-1.5 text-xs font-bold ${getStatusStyle(
-                            status
-                          )}`}
+                          className={`inline-flex whitespace-nowrap items-center rounded-lg border px-3 py-1.5 text-xs font-bold ${getStatusStyle(status)}`}
                         >
                           {status}
                         </span>
@@ -516,7 +583,8 @@ export default function StaffAttendancePage() {
                       {/* Actions */}
                       <td className="px-5 py-4">
                         <div className="flex min-w-[290px] flex-col gap-3">
-                          {/* Attendance status buttons */}
+
+                          {/* Attendance Status Buttons */}
                           <div className="flex flex-wrap items-center gap-2">
                             {actionStatuses.map((actionStatus) => (
                               <button
@@ -540,7 +608,7 @@ export default function StaffAttendancePage() {
                             ))}
                           </div>
 
-                          {/* Check-in / Check-out buttons */}
+                          {/* Check In / Check Out */}
                           <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                             <button
                               type="button"
@@ -599,9 +667,10 @@ export default function StaffAttendancePage() {
             <span>
               Showing <strong>{filteredStaff.length}</strong> staff record(s)
             </span>
+
             <span>
-              Present: {summary.present} · Late: {summary.late} · Absent:{" "}
-              {summary.absent}
+              Present: {summary.present} · Late: {summary.late} ·
+              Absent: {summary.absent} · Not Marked: {summary.notMarked}
             </span>
           </div>
         )}
