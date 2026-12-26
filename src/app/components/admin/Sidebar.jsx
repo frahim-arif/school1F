@@ -111,22 +111,32 @@ const menuItems = [
     ],
   },
   {
-    title: "Finance",
-    icon: HiOutlineCurrencyDollar,
-    children: [
-      { title: "Finance Dashboard", href: "/admin/fees" },
-      { title: "Fee Structure", href: "/admin/fees/structure" },
-      { title: "Collect Fees", href: "/admin/finance/collect" },
-      { title: "Fee Discounts", href: "/admin/fees/discounts" },
-      { title: "Fee Due / Defaulters", href: "/admin/fees/defaulters" },
-      { title: "Fee History", href: "/admin/fees/history" },
-      { title: "Payment Transactions", href: "/admin/fees/transactions" },
-      { title: "Expenses", href: "/admin/finance/expenses" },
-      { title: "Income", href: "/admin/finance/income" },
-      { title: "Financial Reports", href: "/admin/fees/reports" },
-      { title: "Finance Settings", href: "/admin/finance/settings" },
-    ],
-  },
+  title: "Finance",
+  icon: HiOutlineCurrencyDollar,
+  children: [
+    { title: "Finance Dashboard", href: "/admin/finance" },
+
+    // Fee Management
+    { title: "Fee Structure", href: "/admin/finance/structure" },
+    { title: "Collect Fees", href: "/admin/finance/collect" },
+    { title: "Fee Discounts", href: "/admin/finance/discount" },
+    { title: "Fee Fine", href: "/admin/finance/fine" },
+    { title: "Scholarship", href: "/admin/finance/scholarship" },
+    { title: "Fee Categories", href: "/admin/finance/categories" },
+    { title: "Fee Due / Defaulters", href: "/admin/finance/pending" },
+    { title: "Fee History", href: "/admin/finance/history" },
+    { title: "Payment History", href: "/admin/finance/payment-history" },
+    { title: "Receipts", href: "/admin/finance/receipt" },
+    { title: "Payment Transactions", href: "/admin/finance/transactions" },
+
+    // General Finance
+    { title: "Income", href: "/admin/finance/income" },
+    { title: "Expenses", href: "/admin/finance/expenses" },
+    { title: "Ledger", href: "/admin/finance/ledger" },
+    { title: "Financial Reports", href: "/admin/finance/reports" },
+    { title: "Finance Settings", href: "/admin/finance/settings" },
+  ],
+},
   {
     title: "Human Resource",
     icon: HiOutlineUserGroup,
