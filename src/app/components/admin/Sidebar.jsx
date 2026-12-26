@@ -116,7 +116,7 @@ const menuItems = [
     children: [
       { title: "Finance Dashboard", href: "/admin/fees" },
       { title: "Fee Structure", href: "/admin/fees/structure" },
-      { title: "Collect Fees", href: "/admin/fees/collect" },
+      { title: "Collect Fees", href: "/admin/finance/collect" },
       { title: "Fee Discounts", href: "/admin/fees/discounts" },
       { title: "Fee Due / Defaulters", href: "/admin/fees/defaulters" },
       { title: "Fee History", href: "/admin/fees/history" },
